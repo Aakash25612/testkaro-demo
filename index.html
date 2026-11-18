@@ -824,7 +824,7 @@ function mockPage(k){
         <div class="timebar"><span>Total time</span><b>${m.minutes} min</b></div></div>
       <div class="tile t-light c6 r2"><span class="kicker">The real ${e.official}</span><ul class="fmt">${e.sections.map(([n,d])=>`<li><b>${n}</b><span>${d}</span></li>`).join("")}</ul><p style="margin-top:auto;font-size:13px">${e.length} · ${e.lengthNote}</p></div>
       ${write}
-      <div class="tile t-lilac c12"><span class="kicker">How it works</span><ol class="steps4"><li><b>Pay</b><span>Scan the UPI QR for a pack.</span></li><li><b>Unlock</b><span>The academy checks the UTR and adds your credits.</span></li><li><b>Sit</b><span>Start the ${e.name} mock. The timer runs.</span></li><li><b>Result</b><span>See your ${e.name} estimate and every answer.</span></li></ol></div>
+      <div class="tile t-lilac c12"><span class="kicker">How it works</span><ol class="steps4"><li><b>Pay</b><span>Scan the UPI QR for a pack.</span></li><li><b>Unlock</b><span>The academy checks the UTR and adds your credits.</span></li><li><b>Sit</b><span>Answer the MCQs and write your response. The timer runs.</span></li><li><b>Result</b><span>See your ${e.name} estimate and every answer.</span></li></ol></div>
       ${packTiles("c4 m-full")}
       <div class="tile t-cream c12"><span class="kicker">Other exam mocks</span><div class="row">${ORDER.filter(x=>x!==k).map(x=>`<a class="chip" href="/${x}/mock-test" data-nav>${EXAMS[x].name} mock →</a>`).join("")}</div></div>
     </div>
@@ -952,21 +952,51 @@ function startExam(k){
   if(S.credits<1){openBuy("p1");toast("No credits left. Buy a test to start the "+EXAMS[k].name+" mock.");return}
   startTest(i);
 }
+let paperReq=0;
+function savedPaper(exam){return JSON.parse(JSON.stringify(MOCKS[exam]))}
+function beginPaper(mock,fresh){
+  const T=S.test;if(!T)return;
+  T.mock=mock;T.name=mock.title||T.name;T.left=mock.minutes*60;T.phase="taking";T.fresh=fresh;
+  render();window.scrollTo(0,0);
+  clearInterval(timerInt);
+  timerInt=setInterval(()=>{if(!S.test||S.test.phase!=="taking")return;S.test.left--;const el=$("#timer");if(el){el.textContent=fmt(S.test.left);el.classList.toggle("low",S.test.left<300)}if(S.test.left<=0)submitTest()},1000);
+  toast(fresh?`${EXAMS[T.exam].name} mock ready · new MCQs, then you write`:`${EXAMS[T.exam].name} mock started on the saved paper · ${S.credits} credit${S.credits===1?"":"s"} left`);
+}
+async function drawPaper(exam){
+  const ctrl=new AbortController();
+  const stop=setTimeout(()=>ctrl.abort(),28000);
+  try{
+    const r=await fetch("/api/mock",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"paper",exam}),signal:ctrl.signal});
+    const data=await r.json().catch(()=>null);
+    if(!r.ok||!data||!data.sections){const err=new Error((data&&data.error)||"paper");err.code=data&&data.error;throw err}
+    data.source="api";
+    return data;
+  }finally{clearTimeout(stop)}
+}
 function startTest(i){
   const t=TESTS[i];if(!t||S.credits<1)return;S.credits--;
-  const mock=MOCKS[t.exam];
-  S.test={i,exam:t.exam,mock,name:t.name,tab:0,swap:true,ans:{},essay:{},left:mock.minutes*60,phase:"taking"};
+  const id=++paperReq;
+  S.test={i,exam:t.exam,mock:null,name:t.name,tab:0,swap:true,ans:{},essay:{},left:0,phase:"draw",fresh:false};
   S.view="test";render();window.scrollTo(0,0);
-  clearInterval(timerInt);timerInt=setInterval(()=>{if(!S.test||S.test.phase!=="taking")return;S.test.left--;const el=$("#timer");if(el){el.textContent=fmt(S.test.left);el.classList.toggle("low",S.test.left<300)}if(S.test.left<=0)submitTest()},1000);
-  toast(`${EXAMS[t.exam].name} mock started · ${S.credits} credit${S.credits===1?"":"s"} left`);
+  clearInterval(timerInt);timerInt=null;
+  drawPaper(t.exam).then(mock=>{
+    if(!S.test||S.test.phase!=="draw"||paperReq!==id||S.view!=="test")return;
+    beginPaper(mock,true);
+  }).catch(err=>{
+    if(!S.test||S.test.phase!=="draw"||paperReq!==id||S.view!=="test")return;
+    beginPaper(savedPaper(t.exam),false);
+    const why=err&&err.code==="no_key"?"Add OPENAI_API_KEY on Vercel to draw a new MCQ set. This sitting uses the saved paper.":err&&err.code==="bad_key"?"The API key was rejected. This sitting uses the saved paper.":"A new paper could not be drawn. This sitting uses the saved paper.";
+    toast(why);
+  });
 }
 function answered(T,si){const s=T.mock.sections[si];return s.kind==="mcq"?s.questions.filter((q,qi)=>T.ans[si+":"+qi]!=null).length:0}
 function testRoom(){
   const T=S.test;
-  if(T.phase==="eval") return `<div class="troom"><div class="evaluating"><div class="spin"></div><h2>Marking your ${EXAMS[T.exam].name} mock</h2><p class="muted">Checking answers and scoring on the ${EXAMS[T.exam].name} scale…</p></div></div>`;
+  if(T.phase==="draw") return `<div class="troom"><div class="evaluating"><div class="spin"></div><h2>Writing your ${EXAMS[T.exam].name} MCQs</h2><p class="muted">A new passage and question set is being prepared. You will write your answer in the test.</p></div></div>`;
+  if(T.phase==="eval") return `<div class="troom"><div class="evaluating"><div class="spin"></div><h2>Marking your ${EXAMS[T.exam].name} mock</h2><p class="muted">Checking the MCQs and marking what you wrote…</p></div></div>`;
   if(T.phase==="done") return results();
   const m=T.mock,si=T.tab,s=m.sections[si],last=si===m.sections.length-1;
-  const nav=`<div style="display:flex;justify-content:space-between;gap:8px;margin-top:18px;flex-wrap:wrap">${si>0?`<button class="btn ghost" type="button" data-tab="${si-1}">← ${esc(m.sections[si-1].label)}</button>`:"<span></span>"}<span class="row">${s.kind==="essay"?`<button class="btn ghost" type="button" data-model>Insert model answer</button>`:""}${last?`<button class="btn" type="button" data-submit>Submit test</button>`:`<button class="btn" type="button" data-tab="${si+1}">Next: ${esc(m.sections[si+1].label)} →</button>`}</span></div>`;
+  const nav=`<div style="display:flex;justify-content:space-between;gap:8px;margin-top:18px;flex-wrap:wrap">${si>0?`<button class="btn ghost" type="button" data-tab="${si-1}">← ${esc(m.sections[si-1].label)}</button>`:"<span></span>"}<span class="row">${s.kind==="essay"&&s.sample?`<button class="btn ghost" type="button" data-model>Insert model answer</button>`:""}${last?`<button class="btn" type="button" data-submit>Submit test</button>`:`<button class="btn" type="button" data-tab="${si+1}">Next: ${esc(m.sections[si+1].label)} →</button>`}</span></div>`;
   let left="",right="",single=false;
   if(s.kind==="mcq"){
     if(s.passage) left=`<span class="kicker">${esc(s.label)}</span><h2>${esc(s.passage.title)}</h2>${s.passage.paras.map(p=>p.startsWith("<table")?p:`<p>${esc(p)}</p>`).join("")}`;
@@ -993,7 +1023,9 @@ function essayStat(T,si){
   const s=T.mock.sections[si],t=T.essay[si]||"",w=words(t),p=t.split(/\n\s*\n/).filter(x=>x.trim()).length,link=/however|whereas|in addition|for example|on the other hand|therefore|in conclusion|although|firstly|secondly/i.test(t);
   let f=w?Math.min(1,w/s.minWords)*.6+(p>=3?.15:0)+(link?.15:0)+(w>=s.minWords?.1:0):0;
   if(s.maxWords&&w>s.maxWords)f-=.1;
-  return {w,p,link,f:Math.max(0,Math.min(1,f)),min:s.minWords,max:s.maxWords};
+  const ai=T.ai&&T.ai[si];
+  if(ai&&typeof ai.quality==="number")f=ai.quality;
+  return {w,p,link,f:Math.max(0,Math.min(1,f)),min:s.minWords,max:s.maxWords,notes:ai&&ai.notes};
 }
 const SCORE={
   ielts(T){const r=mcqStat(T,0),w=essayStat(T,1);const rb=half(3+5.5*r.p),wb=w.w?half(4+3.5*w.f):1,o=half((rb+wb)/2);
@@ -1013,17 +1045,35 @@ const SCORE={
     return {score:vs+qs,label:`V${vs} · Q${qs}`,head:{text:String(vs+qs),sub:"Verbal + Quant, out of 340",frac:(vs+qs-260)/80},
       parts:[{label:`Verbal · ${v.c}/${v.n}`,value:vs,frac:(vs-130)/40},{label:`Quant · ${q.c}/${q.n}`,value:qs,frac:(qs-130)/40},{label:`Analytical Writing · ${a.w} words`,value:aw.toFixed(1),frac:aw/6}],essay:a}}
 };
+async function markWriting(T){
+  const tasks=T.mock.sections.map((s,si)=>s.kind==="essay"?{index:si,label:s.label,prompt:s.prompt,text:T.essay[si]||"",minWords:s.minWords}:null).filter(Boolean);
+  if(!tasks.length||tasks.every(t=>!String(t.text).trim()))return null;
+  const ctrl=new AbortController();
+  const stop=setTimeout(()=>ctrl.abort(),28000);
+  try{
+    const r=await fetch("/api/mock",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"mark",exam:T.exam,tasks}),signal:ctrl.signal});
+    if(!r.ok)return null;
+    const data=await r.json();
+    const map={};
+    (data.sections||[]).forEach(s=>{if(s&&Number.isInteger(s.index))map[s.index]={quality:s.quality,notes:s.notes}});
+    return map;
+  }catch(e){return null}
+  finally{clearTimeout(stop)}
+}
 function submitTest(){
-  const T=S.test;if(!T||T.phase!=="taking")return;const ta=$("#essay");if(ta)T.essay[T.tab]=ta.value;
+  const T=S.test;if(!T||T.phase!=="taking"||!T.mock)return;const ta=$("#essay");if(ta)T.essay[T.tab]=ta.value;
   clearInterval(timerInt);timerInt=null;T.phase="eval";render();window.scrollTo(0,0);
-  setTimeout(()=>{
+  markWriting(T).then(ai=>{
+    if(!S.test||S.test!==T||T.phase!=="eval")return;
+    T.ai=ai;
     T.result=SCORE[T.exam](T);T.phase="done";
     S.attempts.push({exam:T.exam,name:T.name,date:"Today",score:T.result.score,label:T.result.label});
-    render();window.scrollTo(0,0);
-  },1600);
+    if(S.view==="test"){render();window.scrollTo(0,0)}
+  });
 }
 function ring(h){const r=66,c=2*Math.PI*r,f=Math.max(0,Math.min(1,h.frac));return `<svg class="ring-score" viewBox="0 0 160 160"><circle cx="80" cy="80" r="${r}" fill="none" stroke="var(--line)" stroke-width="12"/><circle class="arc" style="--len:${(c*f).toFixed(1)}" cx="80" cy="80" r="${r}" fill="none" stroke="var(--gold)" stroke-width="12" stroke-linecap="round" transform="rotate(-90 80 80)"/><text x="80" y="88" text-anchor="middle" font-family="var(--f-display)" font-weight="800" font-size="${h.text.length>3?32:40}" fill="var(--ink)">${h.text}</text></svg>`}
 function essayNotes(w){
+  if(w.notes&&w.notes.length) return w.notes.map(n=>[n.level==="good"?"good":n.level==="bad"?"bad":"warn", n.text]);
   if(!w.w) return [["bad","No answer was written for this task."]];
   const n=[];
   n.push(w.w<w.min?["bad",`${w.w} words. The task asks for at least ${w.min}.`]:["good",`${w.w} words, above the ${w.min}-word minimum.`]);
@@ -1078,7 +1128,7 @@ function admin(){
       ${S.packs.map(p=>`<div class="pr"><input type="text" value="${esc(p.name)}" data-pf="${p.id}:name" aria-label="Pack name"><input type="number" min="1" value="${p.tests}" data-pf="${p.id}:tests" aria-label="Tests"><input type="number" min="1" value="${p.price}" data-pf="${p.id}:price" aria-label="Price"></div>`).join("")}
       <div><button class="btn sm" type="button" data-savepacks>Save prices</button></div></div></div>
       <div class="card panel"><h3>Payment QR code</h3><div class="drop">${S.qrImg?`<img src="${S.qrImg}" alt="Uploaded QR">`:`<canvas id="qr" width="200" height="200"></canvas>`}<div style="display:grid;gap:8px"><b style="font-size:14px">Your UPI QR</b><span class="muted" style="font-size:13px">Upload the QR from your UPI app. Students see it at checkout.</span><label class="btn ghost sm" style="justify-self:start">Upload QR image<input type="file" id="qrfile" accept="image/*" hidden></label></div></div></div></div>`;
-  if(S.sub==="tests") content=`<div class="head"><div><h1>Mock tests</h1><p class="muted" style="font-size:14px">Each test belongs to one exam and opens that exam's paper and score scale.</p></div></div>
+  if(S.sub==="tests") content=`<div class="head"><div><h1>Mock tests</h1><p class="muted" style="font-size:14px">Each test belongs to one exam and opens that exam's paper and score scale.</p><p class="muted" id="api-status" style="font-size:14px">Checking the paper API…</p></div></div>
     <form id="addtest" class="card panel" style="display:grid;gap:10px;margin-bottom:14px">
       <div class="packedit"><div class="pr four"><input id="nt-name" type="text" required placeholder="Test name, e.g. IELTS General · Mock 2"><select id="nt-exam" aria-label="Exam">${ORDER.map(k=>`<option value="${k}">${EXAMS[k].name}</option>`).join("")}</select><input id="nt-meta" type="text" required placeholder="Sections and timing"></div></div>
       <div><button class="btn sm">Add mock test</button></div>
@@ -1110,7 +1160,15 @@ function render(){
   a.className=marketing?"enter":"";
   a.innerHTML=v==="student"?student():v==="test"?testRoom():v==="admin"?admin():v==="stories"?stories():v==="founder"?founderPage():v==="spoken"?spokenPage():v==="mock"?mockPage(S.exam):EXAMS[v]?examPage(v):home();
   const cv=a.querySelector("#qr");if(cv)drawQR(cv);
+  if(v==="admin"&&(S.sub==="tests"))checkApi();
   enhance();
+}
+function checkApi(){
+  const el=$("#api-status");if(!el)return;
+  fetch("/api/mock").then(r=>r.json()).then(d=>{
+    const node=$("#api-status");if(!node)return;
+    node.textContent=d.ready?"API key is connected. Each start writes a new MCQ set, and the answer a student types is marked from that writing.":"API key is not set yet. Students get the saved paper. In Vercel, add OPENAI_API_KEY, then redeploy. The key stays on the server and is never written into the page.";
+  }).catch(()=>{const node=$("#api-status");if(node)node.textContent="The paper API is not running on this preview. On Vercel, add OPENAI_API_KEY and redeploy. Until then, students get the saved paper."});
 }
 let io=null;
 function splitWords(el){

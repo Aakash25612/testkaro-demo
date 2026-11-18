@@ -38,8 +38,13 @@ Page transitions (curtain wipe), scroll reveals, word-by-word headings, counters
 ## Settings
 `FOUNDER_LINKEDIN` and `WHATSAPP` sit at the top of the script in `index.html`.
 
+## Fresh MCQs from an API key
+`api/mock.js` draws a new paper when a student starts a mock, then marks the writing they type. MCQs are still scored against the answer key in that paper. If the key is missing or the call fails, the sitting uses the saved paper in `mocks.js`.
+
+In Vercel → Project → Settings → Environment Variables, add `OPENAI_API_KEY`, then redeploy. Optional: `OPENAI_MODEL` (default `gpt-4o-mini`) and `OPENAI_BASE_URL` for an OpenAI-compatible host. The key is read only on the server. Admin → Mock tests shows whether it is connected.
+
 ## Deploy to Vercel
-Import this repo. Framework preset: **Other**. Leave the build command and output directory empty.
+Import this repo. Framework preset: **Other**. Leave the build command and output directory empty. Add `OPENAI_API_KEY` before relying on fresh papers.
 Custom domain: Vercel → Project → Settings → Domains → add the domain, then set the DNS records Vercel shows at the registrar.
 
 ## Run locally

@@ -4,6 +4,6 @@
     "api/mock.js": { "maxDuration": 30 }
   },
   "rewrites": [
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    { "source": "/:path*", "destination": "/" }
   ]
 }

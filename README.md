@@ -5,7 +5,8 @@ Site for IELTS Mind Map Academy, with the TestKaro mock-test desk. No build step
 ## Files
 - `index.html` — the site: layout, routes, test room, student desk, admin
 - `content.js` — **the academy team's write-ups.** Paste text here; nothing else needs editing
-- `mocks.js` — the mock paper for each exam (passages, questions, prompts, model answers)
+- `mocks.js` — the full Mock 1 paper for each exam
+- `sets.js` — the catalogue: 5 free sets and 8 paid sets per exam. Mocks 2–9 have their own questions. Mocks 10–13 are locked and waiting for questions you add in Admin → Mock tests
 - `images/` — `logo.jpg`, and `founder.jpg` when you have it
 
 ## Pages

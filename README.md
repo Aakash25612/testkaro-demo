@@ -17,7 +17,8 @@ Routes are handled in the browser. On Vercel, any path that is not a real file f
 - `/ielts/mock-test` `/pte/mock-test` `/toefl/mock-test` `/gmat/mock-test` `/gre/mock-test` a separate mock page for each exam
 - `/spoken-english` three levels (`#beginner`, `#intermediate`, `#advanced`)
 - `/founder`, `/testimonials`
-- `/student` student desk, `/admin` payments, packs, tests, students and messages
+- `/student` student desk
+- `/admin` owner panel: overview, mock sets (edit, add, upload, download, preview), payments, packs and QR, students, messages
 
 Each mock has its own sections and its own scale:
 

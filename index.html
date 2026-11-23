@@ -247,6 +247,15 @@ a.chip:hover{background:#fff;transform:translateY(-2px)}
 .guide b{font-family:var(--f-mono);color:var(--gold-2)}
 .qedit{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.6)}
 .qedit .opts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.qedit .qtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.packedit .pr.fields{grid-template-columns:1fr 1fr 110px 110px}
+.adexams{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.adexam{display:grid;gap:4px;text-align:left;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:18px;padding:14px 16px;box-shadow:inset 0 1px 0 #fff}
+.adexam b{font-family:var(--f-display);font-size:26px;letter-spacing:-.03em}
+.adexam span{color:var(--muted);font-size:13px}
+.side nav a{display:block;text-align:left;padding:9px 12px;border-radius:10px;font-weight:600;color:var(--muted);text-decoration:none}
+.side nav a:hover{background:var(--sunk);color:var(--ink)}
+.only-menu{display:none}
 .level h2{font-size:30px;margin:4px 0 6px}
 .level ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:14.5px}
 #programmes,#mocks,#contact,#faq,.level{scroll-margin-top:90px}
@@ -341,6 +350,7 @@ footer.site .wrap{display:grid;grid-template-columns:1.3fr 1fr;gap:22px;padding-
 .trow .info{flex:1;min-width:0}
 .trow .info b{display:block;font-size:14px}
 .trow .info span{font-size:12px;color:var(--muted)}
+.trow .acts{margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
 .tablewrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -451,10 +461,12 @@ body.desk .toast,body.no-join .toast{bottom:calc(20px + env(safe-area-inset-bott
   .links,.act .btn.ghost{display:none}
   .menu{display:flex}
   .topbar.navopen .links{display:flex;flex-direction:column;position:absolute;top:calc(100% + 8px);left:12px;right:12px;background:#fff;border-radius:18px;padding:14px;box-shadow:var(--shadow);z-index:30;animation:pop .35s var(--ease)}
+  .topbar.navopen .only-menu{display:block}
   .shell{grid-template-columns:1fr}
   .side{border-right:0;border-bottom:1px solid var(--line)}
   .side nav{display:flex;overflow-x:auto;gap:4px}
-  .side nav button{white-space:nowrap}
+  .side nav button,.side nav a{white-space:nowrap}
+  .packedit .pr.fields{grid-template-columns:1fr 1fr}
   .side .who,.side .logo{display:none}
   .main{padding:20px 16px 32px}
   .tbody{grid-template-columns:1fr}
@@ -481,7 +493,7 @@ body.desk .toast,body.no-join .toast{bottom:calc(20px + env(safe-area-inset-bott
   .topbar .wrap{gap:10px}
   .act .btn{padding:8px 12px;font-size:12.5px}
   .dock button,.dock a.chipb{width:46px;height:46px;padding:0;border-radius:50%;font-size:0;gap:0;justify-content:center}
-  .setcard{align-items:flex-start;flex-wrap:wrap}
+  .setcard,.trow{align-items:flex-start;flex-wrap:wrap}
   .setcard .btn{margin-left:auto}
   .qedit .opts{grid-template-columns:1fr}
   .joinbar b{font-size:18px}
@@ -617,13 +629,20 @@ const S = {
   unlocked:[], bundles:{}, custom:{}, meta:{}, added:[], setFilter:"all", buy:null, editing:null
 };
 function saveDesk(){
-  try{localStorage.setItem("tk-desk-v1",JSON.stringify({unlocked:S.unlocked,bundles:S.bundles,custom:S.custom,meta:S.meta,added:S.added,pending:S.pending,granted:S.granted,attempts:S.attempts,credits:S.credits}))}catch(e){}
+  try{
+    const desk={unlocked:S.unlocked,bundles:S.bundles,custom:S.custom,meta:S.meta,added:S.added,pending:S.pending,granted:S.granted,attempts:S.attempts,credits:S.credits,packs:S.packs,messages:S.messages};
+    if(typeof S.qrImg==="string"&&S.qrImg.length<400000)desk.qrImg=S.qrImg;
+    localStorage.setItem("tk-desk-v1",JSON.stringify(desk));
+    return true;
+  }catch(e){return false}
 }
 function loadDesk(){
   try{
     const d=JSON.parse(localStorage.getItem("tk-desk-v1")||"null");if(!d)return;
-    ["unlocked","bundles","custom","meta","added","pending","granted","attempts"].forEach(k=>{if(d[k]!=null)S[k]=d[k]});
+    ["unlocked","bundles","custom","meta","added","pending","granted","attempts","messages"].forEach(k=>{if(d[k]!=null)S[k]=d[k]});
     if(typeof d.credits==="number")S.credits=d.credits;
+    if(Array.isArray(d.packs)&&d.packs.length)S.packs=d.packs;
+    if(typeof d.qrImg==="string")S.qrImg=d.qrImg;
   }catch(e){}
 }
 const LOCK=`<svg class="lock" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -650,7 +669,7 @@ function paperOf(set){
 }
 function qCount(set){
   const p=paperOf(set);if(!p)return 0;
-  return p.sections.reduce((n,s)=>n+(s.kind==="mcq"?s.questions.length:0),0);
+  return p.sections.reduce((n,s)=>n+(s.kind==="mcq"&&s.questions?s.questions.length:0),0);
 }
 function qLabel(n){return n?`${n} question${n===1?"":"s"}`:"No questions yet"}
 function isOpen(set){return set.access==="free"||(S.unlocked||[]).includes(set.id)||!!(S.bundles&&S.bundles[set.exam])}
@@ -677,7 +696,7 @@ function applyRoute(){
   const r = route(location.pathname);
   S.view = r.view; S.exam = r.exam;
   if (S.view === "student") S.sub = "dash";
-  if (S.view === "admin") S.sub = "pay";
+  if (S.view === "admin") S.sub = "home";
 }
 const PATHS = {home:"/",student:"/student",admin:"/admin"};
 function go(v, sub){
@@ -706,8 +725,8 @@ function chrome(active){
   const links=[["IELTS","/ielts","ielts"],["PTE","/pte","pte"],["TOEFL","/toefl","toefl"],["GMAT","/gmat","gmat"],["GRE","/gre","gre"],["Spoken","/spoken-english","spoken"],["Founder","/founder","founder"],["Testimonials","/testimonials","stories"]];
   return `<header class="topbar"><div class="wrap">
     <a class="brand" href="/" data-nav><img src="/images/logo.jpg" alt="" width="56" height="56"><span class="word"><b>IELTS MIND MAP <span class="gold">ACADEMY</span></b><small>TestKaro</small></span></a>
-    <nav class="links" aria-label="Programmes">${links.map(([l,h,k])=>`<a href="${h}" data-nav ${active===k?'aria-current="page"':""}>${l}</a>`).join("")}</nav>
-    <div class="act"><button class="btn ghost sm" type="button" data-go="student">Student</button><a class="btn sm" href="/#mocks" data-nav>Mock tests</a></div>
+    <nav class="links" aria-label="Programmes">${links.map(([l,h,k])=>`<a href="${h}" data-nav ${active===k?'aria-current="page"':""}>${l}</a>`).join("")}<a class="only-menu" href="/student" data-nav>Student desk</a><a class="only-menu" href="/admin" data-nav>Admin panel</a></nav>
+    <div class="act"><button class="btn ghost sm" type="button" data-go="student">Student</button><a class="btn ghost sm" href="/admin" data-nav>Admin</a><a class="btn sm" href="/#mocks" data-nav>Mock tests</a></div>
     <button class="menu" type="button" data-menu aria-expanded="false" aria-label="Open menu"><span></span><span></span><span></span></button>
   </div></header>`;
 }
@@ -805,10 +824,10 @@ function home(){
       <div class="faq">
         <details class="card" open><summary>Is there a different mock for each exam?</summary><p>Yes. IELTS, PTE, TOEFL, GMAT and GRE each have their own mock page, paper, timing and score scale. Open the exam from the mock desk to see exactly what it contains.</p></details>
         <details class="card"><summary>Is the mock score my real score?</summary><p>No. It is a practice estimate from this site. Official scores come only from the exam body.</p></details>
-        <details class="card"><summary>Can one pack be used for different exams?</summary><p>Yes. A credit is not tied to an exam. One credit opens one timed mock on any exam.</p></details>
+        <details class="card"><summary>Can one pack be used for different exams?</summary><p>Yes. A credit is not tied to an exam. One credit unlocks one paid set on any exam.</p></details>
         <details class="card"><summary>Are the tests free?</summary><p>No. Packs start at a single test. Spoken English levels are taught in class, separate from the mock desk.</p></details>
         <details class="card"><summary>Are listening and speaking on the mock desk?</summary><p>Not yet. They are coached in class. The mock desk times the reading, writing and reasoning parts of each exam.</p></details>
-        <details class="card"><summary>How long after I pay?</summary><p>Each UPI payment is checked by hand, usually within a few hours. You get an email when the tests unlock.</p></details>
+        <details class="card"><summary>How long after I pay?</summary><p>Each UPI payment is checked by hand, usually within a few hours. The set unlocks when the academy grants it from the admin panel.</p></details>
       </div>
     </section>
 
@@ -1010,7 +1029,7 @@ function chart(){
 }
 function sideNav(items,cur,role){
   return `<aside class="side"><a class="logo" href="/" data-nav style="font-size:16px;padding:4px 8px;text-decoration:none">${LOGO}TestKaro</a>
-  <nav>${items.map(([k,l])=>`<button type="button" data-sub="${role}:${k}" class="${cur===k?"on":""}">${l}</button>`).join("")}</nav>
+  <nav>${items.map(([k,l])=>`<button type="button" data-sub="${role}:${k}" class="${cur===k?"on":""}">${l}</button>`).join("")}<a href="/" data-nav>Website</a></nav>
   <div class="who"><div class="av">${role==="admin"?"AD":"AM"}</div><div><b>${role==="admin"?"Admin":ME.name}</b><div class="muted" style="font-size:12px">${role==="admin"?"Owner":ME.email}</div></div></div></aside>`;
 }
 function testList(){
@@ -1074,6 +1093,22 @@ async function drawPaper(exam){
     return data;
   }finally{clearTimeout(stop)}
 }
+function openPreview(id){
+  const set=findSet(id);
+  if(!set||!qCount(set)){toast("Add questions, then preview this set");return}
+  const ready=paperOf(set);
+  S.test={setId:set.id,exam:set.exam,mock:null,name:set.title,tab:0,swap:true,ans:{},essay:{},left:0,phase:"taking",fresh:false,preview:true};
+  S.view="test";
+  beginPaper(JSON.parse(JSON.stringify(ready)),false);
+}
+function endPreview(){
+  const exam=S.test&&S.test.exam;
+  S.test=null;
+  if(timerInt){clearInterval(timerInt);timerInt=null}
+  S.view="admin";S.sub="tests";
+  if(exam)S.editExam=exam;
+  render();window.scrollTo(0,0);
+}
 function startSet(setId){
   const set=findSet(setId);if(!set)return;
   if(!isOpen(set)){openUnlock(set.id);return}
@@ -1123,7 +1158,7 @@ function testRoom(){
   const out=`<div class="troom"><div class="tbar"><div class="wrap">
     <div class="logo" style="font-size:16px">${LOGO}<span class="muted" style="font-weight:700;font-size:14px">${esc(T.name)}</span></div>
     <div class="tabs">${m.sections.map((x,i)=>`<button type="button" data-tab="${i}" class="${i===si?"on":""}">${esc(x.label)}${x.kind==="mcq"?` · ${answered(T,i)}/${x.questions.length}`:""}</button>`).join("")}</div>
-    <div style="margin-left:auto;display:flex;gap:10px;align-items:center"><span class="muted" style="font-size:13px">Time left</span><span class="timer ${T.left<300?"low":""}" id="timer">${fmt(T.left)}</span><button class="btn sm" type="button" data-submit>Submit</button></div>
+    <div style="margin-left:auto;display:flex;gap:10px;align-items:center">${T.preview?`<button class="btn ghost sm" type="button" data-endpreview>Back to admin</button>`:""}<span class="muted" style="font-size:13px">Time left</span><span class="timer ${T.left<300?"low":""}" id="timer">${fmt(T.left)}</span><button class="btn sm" type="button" data-submit>Submit</button></div>
   </div></div>
   <div class="tbody ${single?"single":""} ${T.swap?"swap":""}">${single?"":`<div class="passage">${left}</div>`}<div>${right}</div></div></div>`;
   T.swap=false;return out;
@@ -1177,7 +1212,7 @@ function submitTest(){
     if(!S.test||S.test!==T||T.phase!=="eval")return;
     T.ai=ai;
     T.result=SCORE[T.exam](T);T.phase="done";
-    S.attempts.push({exam:T.exam,name:T.name,date:"Today",score:T.result.score,label:T.result.label,setId:T.setId||""});
+    if(!T.preview)S.attempts.push({exam:T.exam,name:T.name,date:"Today",score:T.result.score,label:T.result.label,setId:T.setId||""});
     saveDesk();
     if(S.view==="test"){render();window.scrollTo(0,0)}
   });
@@ -1197,7 +1232,7 @@ function results(){
   const T=S.test,R=T.result,e=EXAMS[T.exam],m=T.mock;
   const review=m.sections.map((s,si)=>s.kind!=="mcq"?"":`<h4>${esc(s.label)}</h4>${s.questions.map((q,qi)=>{const a=T.ans[si+":"+qi],ok=a===q.a;return `<div><span class="pill ${ok?"good":"bad"}">${ok?"✓":"✗"} Q${qi+1}</span><span style="min-width:0;white-space:normal">${esc(q.o[q.a])}${!ok&&a!=null?` <span class="muted">(you chose: ${esc(q.o[a])})</span>`:""}${a==null?' <span class="muted">(not answered)</span>':""}</span></div>`}).join("")}`).join("");
   return `<div class="wrap" style="padding-block:28px 48px;display:grid;gap:18px">
-    <div class="head" style="margin:0"><div><span class="kicker">${e.name} practice result</span><h1 style="font-size:28px;margin-top:6px">${esc(T.name)}</h1></div><div class="row"><a class="btn ghost" href="/${T.exam}/mock-test" data-nav>${e.name} mock page</a><button class="btn" type="button" data-go="student">Dashboard</button></div></div>
+    <div class="head" style="margin:0"><div><span class="kicker">${e.name} practice result</span><h1 style="font-size:28px;margin-top:6px">${esc(T.name)}</h1></div><div class="row">${T.preview?`<button class="btn" type="button" data-endpreview>Back to admin</button>`:`<a class="btn ghost" href="/${T.exam}/mock-test" data-nav>${e.name} mock page</a><button class="btn" type="button" data-go="student">Dashboard</button>`}</div></div>
     <div class="card res-top">${ring(R.head)}<div style="display:grid;gap:14px;min-width:0;width:100%"><div><b style="font-size:18px">Estimated ${R.head.text} · ${R.head.sub}</b><p class="muted" style="font-size:14px">Practice estimate from this desk. Official ${e.name} scores come only from the exam body.</p></div>
       <div class="sec-grid">${R.parts.map(p=>`<div class="sec"><span>${p.label}</span><b>${p.value}</b><div class="meter"><i style="width:${Math.max(0,Math.min(1,p.frac))*100}%"></i></div></div>`).join("")}</div></div></div>
     <div class="grid2">
@@ -1212,38 +1247,46 @@ function payBits(p){
   const pack=p&&p.pack&&pk(p.pack);
   return {label:pack?`${pack.tests} credit${pack.tests>1?"s":""}`:"Payment",price:pack?pack.price:0,tests:pack?pack.tests:0};
 }
+function qFields(i, item){
+  const o=(item&&item.o&&item.o.length?item.o:[""]).slice();
+  while(o.length<2)o.push("");
+  return `<div class="qedit" data-q><div class="qtop"><b>Question ${i}</b><button class="btn ghost sm" type="button" data-delq>Remove</button></div><input data-qt value="${esc(item&&item.t||"")}" placeholder="Question"><div class="opts">${o.map(x=>`<input data-qo value="${esc(x)}" placeholder="Option">`).join("")}</div><label class="f">Correct option (1 is the first)<input data-qa type="number" min="1" max="${o.length}" value="${((item&&item.a)||0)+1}"></label></div>`;
+}
 function editorBlock(set){
   const paper=paperOf(set);
   const mcq=paper&&paper.sections.find(s=>s.kind==="mcq");
   const ess=paper&&paper.sections.find(s=>s.kind==="essay");
   const qs=(mcq&&mcq.questions&&mcq.questions.length?mcq.questions:[{t:"",o:["","","",""],a:0}]);
   const passage=(mcq&&mcq.passage&&mcq.passage.paras||[]).join("\n\n");
+  const mine=(S.added||[]).some(s=>s.id===set.id);
   return `<form class="card panel" data-editor="${set.id}" style="display:grid;gap:12px;margin-top:10px">
     <b>Edit ${esc(set.title)}</b>
     <label class="f">Set name<input data-title value="${esc(set.title)}"></label>
-    <div class="packedit"><div class="pr"><label class="f">Access<select data-access><option value="free" ${set.access==="free"?"selected":""}>Free</option><option value="paid" ${set.access!=="free"?"selected":""}>Paid, locked</option></select></label><label class="f">Price (₹)<input data-price type="number" min="0" value="${set.price||0}"></label><label class="f">Minimum words<input data-min type="number" min="50" value="${ess?ess.minWords:250}"></label></div></div>
-    <label class="f">Passage, if this set has one<textarea data-passage rows="4">${esc(passage)}</textarea></label>
-    <div data-qs>${qs.map((item,i)=>`<div class="qedit" data-q><b>Question ${i+1}</b><input data-qt value="${esc(item.t)}" placeholder="Question"><div class="opts">${item.o.map(o=>`<input data-qo value="${esc(o)}" placeholder="Option">`).join("")}</div><label class="f">Correct option (1 is the first)<input data-qa type="number" min="1" max="${Math.max(4,item.o.length)}" value="${(item.a||0)+1}"></label></div>`).join("")}</div>
+    <div class="packedit"><div class="pr fields"><label class="f">Access<select data-access><option value="free" ${set.access==="free"?"selected":""}>Free</option><option value="paid" ${set.access!=="free"?"selected":""}>Paid, locked</option></select></label><label class="f">Price (₹)<input data-price type="number" min="0" value="${set.price||0}"></label><label class="f">Minutes<input data-minutes type="number" min="10" value="${paper&&paper.minutes||set.minutes||40}"></label><label class="f">Minimum words<input data-min type="number" min="50" value="${ess?ess.minWords:250}"></label></div></div>
+    <label class="f">Passage<textarea data-passage rows="4">${esc(passage)}</textarea></label>
+    <div data-qs>${qs.map((item,i)=>qFields(i+1,item)).join("")}</div>
     <button class="btn ghost sm" type="button" data-addmcq>Add a question</button>
-    <label class="f">Writing task. Leave blank if this set has no essay.<textarea data-prompt rows="3">${esc(ess?ess.prompt:"")}</textarea></label>
-    <div class="row"><button class="btn sm" type="button" data-saveset="${set.id}">Save this set</button><button class="btn ghost sm" type="button" data-closeedit>Close</button></div>
-    <p class="muted" style="font-size:13px">Saving keeps the set on this browser. Download the file and send it across if the same questions should appear for every student.</p>
+    <label class="f">Writing task<textarea data-prompt rows="3" placeholder="Leave blank if this set has no essay.">${esc(ess?ess.prompt:"")}</textarea></label>
+    ${(set.exam==="gmat"||set.exam==="gre")?`<p class="muted" style="font-size:13px">On ${EXAMS[set.exam].name} this form updates the first question block and the writing task. The other sections stay on the paper.</p>`:""}
+    <div class="row"><button class="btn sm" type="button" data-saveset="${set.id}">Save this set</button><button class="btn ghost sm" type="button" data-closeedit>Close</button>${mine?`<button class="btn ghost sm" type="button" data-delset="${set.id}">Delete this set</button>`:""}</div>
+    <p class="muted" style="font-size:13px">Save keeps the set in this browser. Download sets, then send that file to be published, when every student should see the same questions.</p>
   </form>`;
 }
 function adminTests(){
   const exam=S.editExam||"ielts";
   const sets=setsOf(exam);
-  return `<div class="head"><div><h1>Mock tests</h1><p class="muted" style="font-size:14px">Five free sets and eight paid sets on each exam. Paid sets are visible on the site with a lock.</p><p class="muted" id="api-status" style="font-size:14px">Checking the paper API…</p></div><button class="btn sm" type="button" data-addset="${exam}">Add a paid set</button></div>
-    <div class="card panel"><h3>How you add a test, and how the writing is marked</h3><div class="guide">
-      <div><b>1</b><span>Pick the exam, then Edit a set. Paste the passage, each question, the options, and which option is correct.</span></div>
-      <div><b>2</b><span>Add the writing task in the box under the questions. Save. The set appears on that exam’s mock page.</span></div>
-      <div><b>3</b><span>A free set can be started at once. A paid set stays on the page with a lock until that set is paid for, or a credit is used.</span></div>
-      <div><b>4</b><span>MCQs are marked against the correct option you set. Right or wrong is exact.</span></div>
-      <div><b>5</b><span>The essay is sent to the paper API. The model reads the task and what the student typed, then returns notes and a practice score. It is not an official band.</span></div>
-      <div><b>6</b><span>If OPENAI_API_KEY is not set on Vercel, the essay falls back to a word-count estimate and the MCQs are still marked from your key.</span></div>
+  return `<div class="head"><div><h1>Mock tests</h1><p class="muted" style="font-size:14px">Five free sets and the locked paid sets on ${EXAMS[exam].name}. Edit a row, add a set, or upload a sets file.</p><p class="muted" id="api-status" style="font-size:14px">Checking the paper API…</p></div><div class="row"><label class="btn ghost sm">Upload sets<input id="setfile" type="file" accept="application/json,.json" hidden></label><button class="btn sm" type="button" data-addset="${exam}">Add a paid set</button></div></div>
+    <div class="card panel"><h3>How a set is created, and how an answer is marked</h3><div class="guide">
+      <div><b>1</b><span>Choose the exam, then Edit. Write the passage, each question, the options, and the correct option number. 1 is the first option.</span></div>
+      <div><b>2</b><span>Write the writing task under the questions, then Save. The set shows on that exam’s mock page in this browser.</span></div>
+      <div><b>3</b><span>Upload sets reads a testkaro-sets.json file back into this browser. Download sets saves a copy you can publish later.</span></div>
+      <div><b>4</b><span>A free set starts at once. A paid set stays on the page with a lock until that set is paid for, a credit is used, or the bundle is unlocked.</span></div>
+      <div><b>5</b><span>Multiple-choice answers are marked from the option you set. Preview opens the paper without charging a credit.</span></div>
+      <div><b>6</b><span>The essay is sent to the paper API. It reads the task and the typed answer, then returns notes and a practice score. The score is an estimate.</span></div>
+      <div><b>7</b><span>Until OPENAI_API_KEY is set on Vercel, the essay uses a word-count estimate. Multiple-choice answers still use the option you set. The key stays on the server.</span></div>
     </div></div>
     <div class="setfilters" style="margin:14px 0">${ORDER.map(k=>`<button type="button" data-editexam="${k}" class="${exam===k?"on":""}">${EXAMS[k].name}</button>`).join("")}<button type="button" data-downloadsets>Download sets</button></div>
-    <div class="card panel"><div class="tlist">${sets.map(set=>`<div class="trow"><div class="badge">${String(set.n).padStart(2,"0")}</div><div class="info"><b>${esc(set.title)}</b><span>${set.access==="free"?"Free":"Paid · "+inr(set.price||10)} · ${qLabel(qCount(set))}</span></div><button class="btn sm ghost" type="button" data-editset="${set.id}">${S.editing===set.id?"Editing":"Edit"}</button></div>${S.editing===set.id?editorBlock(set):""}`).join("")}</div></div>`;
+    <div class="card panel"><div class="tlist">${sets.map(set=>{const n=qCount(set);return `<div class="trow"><div class="badge">${String(set.n).padStart(2,"0")}</div><div class="info"><b>${esc(set.title)}</b><span>${set.access==="free"?"Free":"Paid · "+inr(set.price||10)} · ${qLabel(n)}</span></div><div class="acts"><button class="btn sm ghost" type="button" data-previewset="${set.id}">Preview</button><button class="btn sm ghost" type="button" data-editset="${set.id}">${S.editing===set.id?"Editing":"Edit"}</button></div></div>${S.editing===set.id?editorBlock(set):""}`}).join("")}</div></div>`;
 }
 function readEditor(root){
   const qs=[...root.querySelectorAll("[data-q]")].map(box=>{
@@ -1259,6 +1302,7 @@ function readEditor(root){
     passage:root.querySelector("[data-passage]").value.trim(),
     prompt:root.querySelector("[data-prompt]").value.trim(),
     minWords:Math.max(50,+root.querySelector("[data-min]").value||100),
+    minutes:Math.max(10,+root.querySelector("[data-minutes]").value||40),
     qs
   };
 }
@@ -1277,52 +1321,103 @@ function applyDraft(set,draft){
   }
   const ess=paper.sections.find(s=>s.kind==="essay");
   if(ess&&draft.prompt){ess.prompt=draft.prompt;ess.minWords=draft.minWords}
+  paper.minutes=draft.minutes;
   S.custom[set.id]=paper;
   S.meta[set.id]={title:paper.title,access:draft.access,price:draft.price};
   saveDesk();
 }
-function admin(){
-  const rev=S.granted.reduce((s,g)=>s+pk(g.pack).price,0)+2340;
-  let content="";
-  if(S.sub==="dash"||S.sub==="pay"){
-    content=`<div class="head"><div><h1>Payments</h1><p class="muted" style="font-size:14px">Check each UTR, then grant access. The student is emailed when access is granted.</p></div></div>
+function catalogStats(){
+  return ORDER.map(k=>{
+    const sets=setsOf(k);
+    const free=sets.filter(s=>s.access==="free").length;
+    return {k,total:sets.length,free,paid:sets.length-free,empty:sets.filter(s=>!qCount(s)).length,qs:sets.reduce((n,s)=>n+qCount(s),0)};
+  });
+}
+function importSets(text){
+  const data=JSON.parse(text);
+  const list=Array.isArray(data)?data:(data&&Array.isArray(data.sets)?data.sets:null);
+  if(!list)throw new Error("file");
+  let n=0;
+  list.forEach(item=>{
+    if(!item||typeof item.id!=="string"||!ORDER.includes(item.exam))return;
+    const known=(window.TK_SETS||[]).some(s=>s.id===item.id)||(S.added||[]).some(s=>s.id===item.id);
+    const access=item.access==="free"?"free":"paid";
+    const price=access==="free"?0:Math.max(0,+item.price||window.TK_SET_PRICE||10);
+    if(!known)S.added.push({id:item.id,exam:item.exam,n:+item.n||setsOf(item.exam).length+1,title:item.title||(EXAMS[item.exam].name+" set"),access,price,minutes:item.minutes||40,short:item.short||"Uploaded set",paper:null});
+    if(item.paper&&Array.isArray(item.paper.sections))S.custom[item.id]=item.paper;
+    S.meta[item.id]={title:item.title||item.id,access,price};
+    n++;
+  });
+  if(!n)throw new Error("empty");
+  return n;
+}
+function adminHome(){
+  const stats=catalogStats();
+  const empty=stats.reduce((n,s)=>n+s.empty,0);
+  const recorded=S.granted.reduce((sum,g)=>sum+payBits(g).price,0);
+  const last=S.attempts.at(-1);
+  return `<div class="head"><div><h1>Admin</h1><p class="muted" style="font-size:14px">Sets, payments and messages for this academy. A saved set stays in this browser until you download it and the file is published.</p><p class="muted" id="api-status" style="font-size:14px">Checking the paper API…</p></div><button class="btn" type="button" data-sub="admin:tests">Manage mock tests</button></div>
     <div class="stats">
-      <div class="card stat-c"><span>Waiting for approval</span><b style="color:${S.pending.length?"var(--band)":"var(--good)"}">${S.pending.length}</b><small>${S.pending.length?"Needs a check":"All clear"}</small></div>
-      <div class="card stat-c"><span>Active students</span><b>${148+S.granted.length}</b><small>With credits left</small></div>
-      <div class="card stat-c"><span>Tests taken this month</span><b>612</b><small>Across 5 exams</small></div>
-      <div class="card stat-c"><span>Revenue this month</span><b>${inr(rev)}</b><small>Via UPI</small></div>
+      <div class="card stat-c"><span>Payments waiting</span><b style="color:${S.pending.length?"var(--band)":"var(--good)"}">${S.pending.length}</b><small>${S.pending.length?"Check the UTR, then grant":"None waiting"}</small></div>
+      <div class="card stat-c"><span>Sets needing questions</span><b>${empty}</b><small>Across ${ORDER.length} exams</small></div>
+      <div class="card stat-c"><span>Messages</span><b>${S.messages.length}</b><small>From the contact form</small></div>
+      <div class="card stat-c"><span>Payments recorded</span><b>${inr(recorded)}</b><small>${S.granted.length} granted on this desk</small></div>
+    </div>
+    <div class="card panel"><h3>Mock sets</h3><div class="adexams">${stats.map(s=>`<button class="adexam" type="button" data-manage="${s.k}"><span class="kicker">${EXAMS[s.k].name}</span><b>${s.total}</b><span>${s.free} free · ${s.paid} locked</span><span>${s.empty?s.empty+" still need questions":s.qs+" questions"}</span></button>`).join("")}</div></div>
+    <div class="grid2">
+      <div class="card panel"><h3>Latest sitting</h3>${last?`<p><b>${esc(last.name)}</b></p><p class="muted">${esc(last.label)} · ${esc(last.date)} · ${EXAMS[last.exam]?.name||""}</p>`:`<p class="muted">No sitting recorded on this browser yet.</p>`}</div>
+      <div class="card panel"><h3>Marking</h3><p class="muted" style="font-size:14px">Multiple-choice answers follow the option you mark correct. The essay is marked from the words the student typed, and the result is a practice estimate.</p><button class="btn ghost sm" type="button" data-sub="admin:tests">Open the steps</button></div>
+    </div>`;
+}
+function admin(){
+  let content="";
+  if(S.sub==="home"||S.sub==="dash") content=adminHome();
+  if(S.sub==="pay"){
+    const recorded=S.granted.reduce((sum,g)=>sum+payBits(g).price,0);
+    content=`<div class="head"><div><h1>Payments</h1><p class="muted" style="font-size:14px">Check the UTR, then grant the set, the bundle, or the credits. Grant updates this desk when the email matches the student signed in here. The note on the right is a preview. This site does not send email.</p></div></div>
+    <div class="stats">
+      <div class="card stat-c"><span>Waiting</span><b style="color:${S.pending.length?"var(--band)":"var(--good)"}">${S.pending.length}</b><small>${S.pending.length?"Needs a check":"All clear"}</small></div>
+      <div class="card stat-c"><span>Granted</span><b>${S.granted.length}</b><small>On this desk</small></div>
+      <div class="card stat-c"><span>Recorded amount</span><b>${inr(recorded)}</b><small>From granted rows</small></div>
+      <div class="card stat-c"><span>Credits on this desk</span><b>${S.credits}</b><small>${ME.email}</small></div>
     </div>
     <div style="display:grid;gap:18px">
       <div class="card panel"><h3>Waiting for approval <span class="pill warn">${S.pending.length}</span></h3>
-        ${S.pending.length?`<div class="tablewrap"><table><thead><tr><th>Student email</th><th>Pack</th><th>Amount</th><th>UTR</th><th>Submitted</th><th></th></tr></thead><tbody>
-        ${S.pending.map(p=>{const bits=payBits(p);return `<tr><td>${esc(p.email)}${p.email===ME.email?' <span class="pill acc">new</span>':""}</td><td>${esc(bits.label)}</td><td class="mono">${inr(bits.price)}</td><td class="mono">${p.utr}</td><td class="muted">${p.at}</td><td><div class="acts"><button class="btn good sm" type="button" data-grant="${p.id}">Grant access</button><button class="btn ghost sm" type="button" data-reject="${p.id}">Reject</button></div></td></tr>`}).join("")}
+        ${S.pending.length?`<div class="tablewrap"><table><thead><tr><th>Student email</th><th>What they bought</th><th>Amount</th><th>UTR</th><th>Submitted</th><th></th></tr></thead><tbody>
+        ${S.pending.map(p=>{const bits=payBits(p);return `<tr><td>${esc(p.email)}${p.email===ME.email?' <span class="pill acc">this desk</span>':""}</td><td>${esc(bits.label)}</td><td class="mono">${inr(bits.price)}</td><td class="mono">${p.utr}</td><td class="muted">${p.at}</td><td><div class="acts"><button class="btn good sm" type="button" data-grant="${p.id}">Grant access</button><button class="btn ghost sm" type="button" data-reject="${p.id}">Reject</button></div></td></tr>`}).join("")}
         </tbody></table></div>`:`<p class="muted">No payments waiting.</p>`}
       </div>
       <div class="grid2">
-        <div class="card panel"><h3>Access granted</h3><div class="tablewrap"><table><thead><tr><th>Student email</th><th>Pack</th><th>Amount</th><th>Status</th></tr></thead><tbody>
-          ${S.granted.map(g=>{const bits=payBits(g);return `<tr><td>${esc(g.email)}</td><td>${esc(bits.label)}</td><td class="mono">${inr(bits.price)}</td><td><span class="pill good">Email sent</span></td></tr>`}).join("")}
+        <div class="card panel"><h3>Access granted</h3><div class="tablewrap"><table><thead><tr><th>Student email</th><th>What was granted</th><th>Amount</th><th>When</th></tr></thead><tbody>
+          ${S.granted.map(g=>{const bits=payBits(g);return `<tr><td>${esc(g.email)}</td><td>${esc(bits.label)}</td><td class="mono">${inr(bits.price)}</td><td class="muted">${esc(g.at||"")}</td></tr>`}).join("")}
         </tbody></table></div></div>
-        <div class="card panel"><h3>Last email sent</h3>
-          ${S.lastEmail?`<div class="emailprev"><div class="eh"><span><b>To:</b> ${esc(S.lastEmail.to)}</span><span><b>Subject:</b> Your TestKaro mock tests are unlocked</span></div><div class="eb"><b>Hi there,</b><p>We've received your payment of ${inr(S.lastEmail.price)}. ${S.lastEmail.tests} mock test${S.lastEmail.tests>1?"s have":" has"} been added to your account. Use them on any exam.</p><span class="btn sm" style="justify-self:start">Start my test</span><span class="muted" style="font-size:12px">IELTS Mind Map Academy · TestKaro · UTR ${S.lastEmail.utr}</span></div></div>`:`<p class="muted" style="font-size:14px">Grant access to a payment to see the email the student receives.</p>`}
+        <div class="card panel"><h3>Email preview</h3>
+          ${S.lastEmail?`<div class="emailprev"><div class="eh"><span><b>To:</b> ${esc(S.lastEmail.to)}</span><span><b>Subject:</b> Your TestKaro mock tests are unlocked</span></div><div class="eb"><b>Hi there,</b><p>We've received your payment of ${inr(S.lastEmail.price)}. ${esc(S.lastEmail.label||(S.lastEmail.tests+" mock test"+(S.lastEmail.tests>1?"s":"")))} is now on your account.</p><span class="btn sm" style="justify-self:start">Start my test</span><span class="muted" style="font-size:12px">IELTS Mind Map Academy · TestKaro · UTR ${S.lastEmail.utr} · Preview only</span></div></div>`:`<p class="muted" style="font-size:14px">Grant a payment to see the note you can send yourself.</p>`}
         </div>
       </div>
     </div>`;
   }
-  if(S.sub==="packs") content=`<div class="head"><div><h1>Test packs &amp; QR</h1><p class="muted" style="font-size:14px">Changes show on the website straight away.</p></div></div>
+  if(S.sub==="packs") content=`<div class="head"><div><h1>Test packs &amp; QR</h1><p class="muted" style="font-size:14px">Credit packs stay on the homepage. One credit unlocks one paid set. The bundle on each mock page unlocks that exam’s paid sets for the price of six.</p></div></div>
     <div class="grid2"><div class="card panel"><h3>Packs and prices</h3><div class="packedit"><div class="pr muted" style="font-size:12px;font-weight:700"><span>Pack name</span><span>Tests</span><span>Price (₹)</span></div>
       ${S.packs.map(p=>`<div class="pr"><input type="text" value="${esc(p.name)}" data-pf="${p.id}:name" aria-label="Pack name"><input type="number" min="1" value="${p.tests}" data-pf="${p.id}:tests" aria-label="Tests"><input type="number" min="1" value="${p.price}" data-pf="${p.id}:price" aria-label="Price"></div>`).join("")}
       <div><button class="btn sm" type="button" data-savepacks>Save prices</button></div></div></div>
       <div class="card panel"><h3>Payment QR code</h3><div class="drop">${S.qrImg?`<img src="${S.qrImg}" alt="Uploaded QR">`:`<canvas id="qr" width="200" height="200"></canvas>`}<div style="display:grid;gap:8px"><b style="font-size:14px">Your UPI QR</b><span class="muted" style="font-size:13px">Upload the QR from your UPI app. Students see it at checkout.</span><label class="btn ghost sm" style="justify-self:start">Upload QR image<input type="file" id="qrfile" accept="image/*" hidden></label></div></div></div></div>`;
   if(S.sub==="tests") content=adminTests();
-  if(S.sub==="students") content=`<div class="head"><h1>Students</h1></div><div class="card panel"><div class="tablewrap"><table><thead><tr><th>Email</th><th>Credits left</th><th>Tests taken</th><th>Latest score</th></tr></thead><tbody>
-    <tr><td>${ME.email}</td><td class="mono">${S.credits}</td><td class="mono">${S.attempts.length}</td><td class="mono">${S.attempts.at(-1).label}</td></tr>
-    ${S.granted.map((g,i)=>`<tr><td>${esc(g.email)}</td><td class="mono">${g.pack&&pk(g.pack)?Math.max(0,pk(g.pack).tests-[3,1,0,2][i%4]):"—"}</td><td class="mono">${[3,1,0,2][i%4]}</td><td class="mono">${["Band 6.5","61 / 90","–","Band 4.5"][i%4]}</td></tr>`).join("")}
-    </tbody></table></div></div>`;
-  if(S.sub==="mail") content=`<div class="head"><h1>Messages</h1><p class="muted" style="font-size:14px">Notes sent from the contact form on this browser.</p></div>
+  if(S.sub==="students"){
+    const open=(S.unlocked||[]).map(id=>findSet(id)).filter(Boolean);
+    const bundles=ORDER.filter(k=>S.bundles&&S.bundles[k]);
+    content=`<div class="head"><h1>Students</h1><p class="muted" style="font-size:14px">The desk signed in on this browser, plus emails recorded when a payment was granted.</p></div>
+      <div class="card panel"><div class="tablewrap"><table><thead><tr><th>Email</th><th>On this desk</th><th>Tests taken</th><th>Latest score</th></tr></thead><tbody>
+      <tr><td>${esc(ME.email)}</td><td class="mono">${S.credits} credit${S.credits===1?"":"s"}</td><td class="mono">${S.attempts.length}</td><td class="mono">${S.attempts.at(-1)?esc(S.attempts.at(-1).label):"—"}</td></tr>
+      ${S.granted.filter(g=>g.email!==ME.email).map(g=>{const bits=payBits(g);return `<tr><td>${esc(g.email)}</td><td>${esc(bits.label)}</td><td class="mono">—</td><td class="mono">—</td></tr>`}).join("")}
+      </tbody></table></div></div>
+      <div class="card panel" style="margin-top:18px"><h3>Unlocked on this browser</h3>${open.length||bundles.length?`<p>${open.map(s=>esc(s.title)).concat(bundles.map(k=>esc(EXAMS[k].name)+" bundle")).join(" · ")}</p>`:`<p class="muted">No paid set has been unlocked on this browser yet. Free sets are already open.</p>`}</div>`;
+  }
+  if(S.sub==="mail") content=`<div class="head"><h1>Messages</h1><p class="muted" style="font-size:14px">Notes from the contact form, kept in this browser.</p></div>
     <div class="card panel">${S.messages.length?`<div class="tablewrap"><table><thead><tr><th>Name</th><th>Role</th><th>Email</th><th>Phone</th><th>Message</th></tr></thead><tbody>
       ${S.messages.map(m=>`<tr><td><b>${esc(m.name)}</b></td><td>${esc(m.role)}</td><td>${esc(m.email)}</td><td class="mono">${esc(m.phone)}</td><td style="white-space:normal;max-width:280px">${esc(m.msg)}</td></tr>`).join("")}
-    </tbody></table></div>`:`<p class="muted">No messages yet.</p>`}</div>`;
-  return `<div class="shell">${sideNav([["pay","Payments"],["packs","Packs & QR"],["tests","Mock tests"],["students","Students"],["mail","Messages"]],S.sub==="dash"?"pay":S.sub,"admin")}<main class="main">${content}</main></div>`;
+    </tbody></table></div>`:`<p class="muted">No messages yet. A note sent from Contact us on this browser appears here.</p>`}</div>`;
+  return `<div class="shell">${sideNav([["home","Overview"],["tests","Mock tests"],["pay","Payments"],["packs","Packs & QR"],["students","Students"],["mail","Messages"]],S.sub==="dash"?"home":S.sub,"admin")}<main class="main">${content}</main></div>`;
 }
 
 /* ---------- render + motion ---------- */
@@ -1338,7 +1433,7 @@ function render(){
   a.className=marketing?"enter":"";
   a.innerHTML=v==="student"?student():v==="test"?testRoom():v==="admin"?admin():v==="stories"?stories():v==="founder"?founderPage():v==="spoken"?spokenPage():v==="mock"?mockPage(S.exam):EXAMS[v]?examPage(v):home();
   const cv=a.querySelector("#qr");if(cv)drawQR(cv);
-  if(v==="admin"&&(S.sub==="tests"))checkApi();
+  if(v==="admin"&&(S.sub==="tests"||S.sub==="home"))checkApi();
   enhance();
 }
 function checkApi(){
@@ -1395,7 +1490,7 @@ function focusHash(){
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{
   if(e.target.id==="library"){e.target.hidden=true;return}
-  const t=e.target.closest("a[data-nav],[data-menu],[data-filter],[data-go],[data-buy],[data-buylink],[data-buystep],[data-close],[data-scrim],[data-sub],[data-start],[data-startexam],[data-startset],[data-unlock],[data-usecredit],[data-bundle],[data-setfilter],[data-tab],[data-submit],[data-model],[data-grant],[data-reject],[data-savepacks],[data-library],[data-lib-close],[data-top],[data-join-close],[data-editset],[data-editexam],[data-addset],[data-addmcq],[data-saveset],[data-closeedit],[data-downloadsets]");
+  const t=e.target.closest("a[data-nav],[data-menu],[data-filter],[data-go],[data-buy],[data-buylink],[data-buystep],[data-close],[data-scrim],[data-sub],[data-start],[data-startexam],[data-startset],[data-unlock],[data-usecredit],[data-bundle],[data-setfilter],[data-tab],[data-submit],[data-model],[data-grant],[data-reject],[data-savepacks],[data-library],[data-lib-close],[data-top],[data-join-close],[data-editset],[data-editexam],[data-addset],[data-addmcq],[data-delq],[data-saveset],[data-closeedit],[data-downloadsets],[data-manage],[data-previewset],[data-delset],[data-endpreview]");
   if(!t)return;
   if(t.matches("a[data-nav]")){
     const url=new URL(t.getAttribute("href"),location.href);
@@ -1439,9 +1534,14 @@ document.addEventListener("click",e=>{
   if(t.dataset.bundle){if(S.bundles&&S.bundles[t.dataset.bundle])return;openBundle(t.dataset.bundle);return}
   if(t.dataset.setfilter){S.setFilter=t.dataset.setfilter;render();const el=$("#sets");if(el)el.scrollIntoView({block:"start"});return}
   if(t.dataset.editexam){S.editExam=t.dataset.editexam;S.editing=null;render();return}
+  if(t.dataset.manage){S.sub="tests";S.editExam=t.dataset.manage;S.editing=null;render();window.scrollTo(0,0);return}
+  if(t.dataset.previewset){openPreview(t.dataset.previewset);return}
+  if(t.hasAttribute("data-endpreview")){endPreview();return}
+  if(t.dataset.delset){const id=t.dataset.delset;S.added=(S.added||[]).filter(s=>s.id!==id);delete S.custom[id];delete S.meta[id];S.editing=null;saveDesk();render();toast("Set removed from this browser");return}
   if(t.dataset.editset){S.editing=S.editing===t.dataset.editset?null:t.dataset.editset;render();return}
   if(t.hasAttribute("data-closeedit")){S.editing=null;render();return}
-  if(t.hasAttribute("data-addmcq")){const root=t.closest("[data-editor]");const box=root.querySelector("[data-qs]");const n=box.querySelectorAll("[data-q]").length+1;box.insertAdjacentHTML("beforeend",`<div class="qedit" data-q><b>Question ${n}</b><input data-qt placeholder="Question"><div class="opts"><input data-qo placeholder="Option"><input data-qo placeholder="Option"><input data-qo placeholder="Option"><input data-qo placeholder="Option"></div><label class="f">Correct option (1 is the first)<input data-qa type="number" min="1" value="1"></label></div>`);return}
+  if(t.hasAttribute("data-delq")){const box=t.closest("[data-q]");const wrap=t.closest("[data-qs]");if(!box||!wrap)return;if(wrap.querySelectorAll("[data-q]").length<2){toast("Keep at least one question");return}box.remove();wrap.querySelectorAll("[data-q] b").forEach((b,i)=>{b.textContent="Question "+(i+1)});return}
+  if(t.hasAttribute("data-addmcq")){const root=t.closest("[data-editor]");const box=root.querySelector("[data-qs]");const n=box.querySelectorAll("[data-q]").length+1;box.insertAdjacentHTML("beforeend",qFields(n,{t:"",o:["","","",""],a:0}));return}
   if(t.dataset.saveset){const set=findSet(t.dataset.saveset);const root=t.closest("[data-editor]");if(!set||!root)return;const draft=readEditor(root);if(!draft.title||!draft.qs.length){toast("Add a name and at least one question with two options");return}applyDraft(set,draft);S.editing=null;render();toast("Set saved in this browser");return}
   if(t.dataset.addset){const exam=t.dataset.addset;const n=Math.max(0,...setsOf(exam).map(s=>s.n))+1;const id=exam+"-"+n+"-"+Date.now();const title=EXAMS[exam].name+" · Mock "+n;S.added.push({id,exam,n,title,access:"paid",price:window.TK_SET_PRICE||10,minutes:40,short:"Your questions",paper:window.TK_EMPTY?window.TK_EMPTY(exam,title):null});S.editing=id;saveDesk();render();toast("Paid set added. Write the questions, then save.");return}
   if(t.hasAttribute("data-downloadsets")){
@@ -1451,19 +1551,20 @@ document.addEventListener("click",e=>{
   if(t.hasAttribute("data-model")){S.test.essay[S.test.tab]=S.test.mock.sections[S.test.tab].sample||"";render();return}
   if(t.hasAttribute("data-submit")){submitTest();return}
   if(t.dataset.grant){const i=S.pending.findIndex(p=>p.id==t.dataset.grant),p=S.pending[i];if(!p)return;S.pending.splice(i,1);
-    S.granted.unshift({...p,at:"Just now"});const bits=payBits(p);S.lastEmail={to:p.email,price:bits.price,tests:bits.tests,utr:p.utr};
+    S.granted.unshift({...p,at:"Just now"});const bits=payBits(p);S.lastEmail={to:p.email,price:bits.price,tests:bits.tests,utr:p.utr,label:bits.label};
     if(p.email===ME.email){
       if(p.kind==="set"&&p.setId&&!S.unlocked.includes(p.setId))S.unlocked.push(p.setId);
       else if(p.kind==="bundle"&&p.exam)S.bundles[p.exam]=true;
       else if(p.pack&&pk(p.pack))S.credits+=pk(p.pack).tests;
     }
-    saveDesk();render();toast(`Access granted. Email sent to ${esc(p.email)}`);return}
-  if(t.dataset.reject){const i=S.pending.findIndex(p=>p.id==t.dataset.reject),p=S.pending[i];S.pending.splice(i,1);render();toast(`Payment from ${esc(p.email)} rejected`);return}
-  if(t.hasAttribute("data-savepacks")){document.querySelectorAll("[data-pf]").forEach(inp=>{const[id,f]=inp.dataset.pf.split(":");const p=pk(id);p[f]=f==="name"?inp.value:Math.max(1,+inp.value||1)});toast("Prices saved. The website now shows the new prices.");return}
+    saveDesk();render();toast(`Access granted for ${esc(p.email)}`);return}
+  if(t.dataset.reject){const i=S.pending.findIndex(p=>p.id==t.dataset.reject),p=S.pending[i];if(!p)return;S.pending.splice(i,1);saveDesk();render();toast(`Payment from ${esc(p.email)} rejected`);return}
+  if(t.hasAttribute("data-savepacks")){document.querySelectorAll("[data-pf]").forEach(inp=>{const[id,f]=inp.dataset.pf.split(":");const p=pk(id);if(!p)return;p[f]=f==="name"?inp.value:Math.max(1,+inp.value||1)});saveDesk();toast("Prices saved on this browser. The packs on the site use these prices.");return}
 });
 document.addEventListener("change",e=>{
   const a=e.target.dataset.ans;if(a){const[si,qi,oi]=a.split(":").map(Number);S.test.ans[si+":"+qi]=oi;render();return}
-  if(e.target.id==="qrfile"&&e.target.files[0]){const r=new FileReader();r.onload=()=>{S.qrImg=r.result;render();toast("QR updated. Students now see this code at checkout.")};r.readAsDataURL(e.target.files[0])}
+  if(e.target.id==="qrfile"&&e.target.files[0]){const r=new FileReader();r.onload=()=>{S.qrImg=r.result;saveDesk();render();toast("QR updated. Students now see this code at checkout.")};r.readAsDataURL(e.target.files[0]);return}
+  if(e.target.id==="setfile"&&e.target.files[0]){const file=e.target.files[0],r=new FileReader();r.onload=()=>{try{const n=importSets(String(r.result||""));if(!saveDesk()){toast("That file was read, but this browser could not store it");return}render();toast(n+(n===1?" set":" sets")+" loaded into this browser")}catch(err){toast("That file is not a sets list")}};r.readAsText(file);e.target.value=""}
 });
 document.addEventListener("input",e=>{if(e.target.id==="essay"){S.test.essay[S.test.tab]=e.target.value;const w=$("#wc");if(w)w.textContent=words(e.target.value)+" words"}});
 document.addEventListener("submit",e=>{
@@ -1472,7 +1573,7 @@ document.addEventListener("submit",e=>{
   if(id==="contactform"){
     const role=$("#c-role").value,name=$("#c-name").value.trim(),email=$("#c-email").value.trim(),phone=$("#c-code").value+" "+$("#c-phone").value.trim(),msg=$("#c-msg").value.trim();
     if(!role||!name||!/^\S+@\S+\.\S+$/.test(email)||!$("#c-phone").value.trim()||!msg){toast("Fill every field so the academy can reply");return}
-    S.messages.unshift({role,name,email,phone,msg});e.target.reset();toast("Received. The academy will reply within 24 hours.");return;
+    S.messages.unshift({role,name,email,phone,msg});saveDesk();e.target.reset();toast("Received. The academy will reply within 24 hours.");return;
   }
   const email=$("#pay-email").value.trim(),utr=$("#pay-utr").value.trim(),b=S.buy;
   if(!b){toast("Choose a set to unlock first");return}

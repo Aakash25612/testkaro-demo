@@ -422,6 +422,26 @@ textarea.essay{min-height:280px;line-height:1.65;resize:vertical}
 button.rec{min-height:48px;padding:0 18px;border-radius:999px;border:0;background:#241244;color:#fff;font-weight:800;cursor:pointer}
 .sheetq{display:grid;gap:12px;margin-top:8px}
 .sheetq .f{display:grid;gap:6px;font-weight:700}
+.aplayer{display:flex;align-items:center;gap:10px;background:#f3f1ec;border:1px solid #e4dfd6;border-radius:999px;padding:8px 12px;position:sticky;top:70px;z-index:6}
+.aplay{width:36px;height:36px;border-radius:50%;border:0;background:#241244;color:#fff;cursor:pointer;font-size:13px;font-weight:800;flex:none}
+.avol{border:0;background:transparent;color:#241244;cursor:pointer;font-weight:700;font-size:13px;min-width:42px}
+.atime{font-variant-numeric:tabular-nums;font-size:13px;color:#241244;min-width:84px;font-family:var(--f-mono)}
+.aseek{flex:1;min-width:70px;accent-color:#241244}
+.aplayer-note{margin:8px 2px 0;font-size:13px}
+.lpart{margin-top:22px}
+.lpart h3{margin:10px 0 6px;font-size:14px;letter-spacing:.06em}
+.linstruct{margin:4px 0 8px;font-weight:700}
+.lform{display:grid}
+.lrow{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eee}
+input.lblank{width:min(220px,100%);display:inline-block;vertical-align:middle;border:1px solid #cfc8bc;border-radius:4px;padding:6px 8px;background:#fff;margin:2px 0}
+.lrow>span:last-child{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ltable input.lblank{width:min(160px,100%)}
+.qno{font-weight:800}
+.ltable{width:100%;border-collapse:collapse}
+.ltable td,.ltable th{border:1px solid #e4dfd6;padding:8px 10px;vertical-align:middle;text-align:left}
+.ltable th{background:#f7f4ee;font-size:13px;letter-spacing:.04em}
+.lnote{line-height:2.1;margin:8px 0}
+.script{background:#f7f4ee;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:8px}
 .flow{max-width:980px;margin:0 auto;padding:22px 18px 72px;display:grid;gap:14px}
 .flow h1{font-size:clamp(32px,5vw,52px);margin:0}
 .flowcard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}
@@ -527,6 +547,12 @@ body.desk .toast,body.no-join .toast{bottom:calc(20px + env(safe-area-inset-bott
   .joinbar span{display:none}
   .seclist div{flex-direction:column;gap:2px}
   .seclist span{text-align:left}
+  .lrow{grid-template-columns:1fr}
+  .aplayer{border-radius:16px;flex-wrap:wrap;top:64px}
+  .atime{min-width:0}
+  input.lblank{width:100%}
+  .ltable,.ltable tbody,.ltable tr,.ltable td,.ltable th{display:block;width:100%}
+  .ltable th{border-bottom:0}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -572,9 +598,9 @@ body.desk .toast,body.no-join .toast{bottom:calc(20px + env(safe-area-inset-bott
 
 <script src="/content.js"></script>
 <script src="/mocks.js"></script>
-<script src="/full.js"></script>
+<script src="/full.js?v=listen2"></script>
 <script src="/sets.js"></script>
-<script src="/player.js"></script>
+<script src="/player.js?v=listen2"></script>
 <script>
 const FOUNDER_LINKEDIN = "";
 const WHATSAPP = "";
@@ -1018,7 +1044,7 @@ function mockPage(k){
         <div class="timebar"><span>Full mock</span><b>${sample?sample.minutes:m.minutes} min</b></div></div>
       <div class="tile t-light c6 r2"><span class="kicker">The real ${track==="general"?"IELTS General Training":e.official}</span><ul class="fmt">${e.sections.map(([n,d])=>`<li><b>${n}</b><span>${track==="general"&&n==="Writing"?"Task 1 letter and Task 2 essay · 60 min":track==="general"&&n==="Reading"?"Notices, workplace texts, one longer article · 60 min":d}</span></li>`).join("")}</ul><p style="margin-top:auto;font-size:13px">${e.length} · ${e.lengthNote}</p></div>
       ${write}
-      <div class="tile t-lilac c12"><span class="kicker">How a full mock runs</span><ol class="steps4"><li><b>Start</b><span>The five free mocks are the full paper, with the exam timer.</span></li><li><b>Listen</b><span>Each listening part plays once. Type the answer in the box under the question.</span></li><li><b>Speak</b><span>Press Record and speak. The recording is sent for an AI practice score.</span></li><li><b>Write</b><span>Essays and summaries have a writing box. Submit sends them for an AI practice score.</span></li></ol></div>
+      <div class="tile t-lilac c12"><span class="kicker">How a full mock runs</span><ol class="steps4"><li><b>Start</b><span>The five free mocks are the full paper, with the exam timer.</span></li><li><b>Listen</b><span>${k==="ielts"?"The player stays with the paper. Type an answer in every numbered box.":"Listen, then type the missing words in the box on that task."}</span></li><li><b>Speak</b><span>Press Record and speak. The recording is sent for an AI practice score.</span></li><li><b>Write</b><span>Essays and summaries have a writing box. Submit sends them for an AI practice score.</span></li></ol></div>
       <div class="tile t-cream c12"><span class="kicker">Other exams</span><div class="row">${ORDER.filter(x=>x!==k).map(x=>`<a class="chip" href="/${x}/mock-test" data-nav>${EXAMS[x].name} sets →</a>`).join("")}</div></div>
     </div>
     <section class="setboard" id="sets">
@@ -1609,7 +1635,7 @@ function focusHash(){
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{
   if(e.target.id==="library"){e.target.hidden=true;return}
-  const t=e.target.closest("a[data-nav],[data-menu],[data-filter],[data-go],[data-buy],[data-buylink],[data-buystep],[data-close],[data-scrim],[data-sub],[data-start],[data-startexam],[data-startset],[data-unlock],[data-usecredit],[data-bundle],[data-setfilter],[data-ieltstrack],[data-skill],[data-tab],[data-submit],[data-model],[data-grant],[data-reject],[data-savepacks],[data-library],[data-lib-close],[data-top],[data-join-close],[data-editset],[data-editexam],[data-addset],[data-addmcq],[data-delq],[data-saveset],[data-closeedit],[data-downloadsets],[data-manage],[data-previewset],[data-delset],[data-endpreview],[data-beginflow],[data-nextitem],[data-previtem],[data-jump],[data-replay],[data-showtext],[data-mic],[data-move],[data-hl],[data-navleave]");
+  const t=e.target.closest("a[data-nav],[data-menu],[data-filter],[data-go],[data-buy],[data-buylink],[data-buystep],[data-close],[data-scrim],[data-sub],[data-start],[data-startexam],[data-startset],[data-unlock],[data-usecredit],[data-bundle],[data-setfilter],[data-ieltstrack],[data-skill],[data-tab],[data-submit],[data-model],[data-grant],[data-reject],[data-savepacks],[data-library],[data-lib-close],[data-top],[data-join-close],[data-editset],[data-editexam],[data-addset],[data-addmcq],[data-delq],[data-saveset],[data-closeedit],[data-downloadsets],[data-manage],[data-previewset],[data-delset],[data-endpreview],[data-beginflow],[data-nextitem],[data-previtem],[data-jump],[data-replay],[data-showtext],[data-audioplay],[data-audiovol],[data-mic],[data-move],[data-hl],[data-navleave]");
   if(!t)return;
   if(t.matches("a[data-nav]")){
     const url=new URL(t.getAttribute("href"),location.href);
@@ -1675,6 +1701,8 @@ document.addEventListener("click",e=>{
   if(t.hasAttribute("data-previtem")){prevItem();return}
   if(t.dataset.jump!=null){jumpItem(+t.dataset.jump);return}
   if(t.hasAttribute("data-replay")){replayAudio();return}
+  if(t.hasAttribute("data-audioplay")){toggleDeck();return}
+  if(t.hasAttribute("data-audiovol")){cycleVolume();return}
   if(t.hasAttribute("data-showtext")){revealText();return}
   if(t.dataset.mic){toggleMic(t.dataset.mic);return}
   if(t.dataset.move){const bits=t.dataset.move.split("|");moveOrder(bits[0],+bits[1],+bits[2]);return}
@@ -1693,6 +1721,7 @@ document.addEventListener("click",e=>{
   if(t.hasAttribute("data-savepacks")){document.querySelectorAll("[data-pf]").forEach(inp=>{const[id,f]=inp.dataset.pf.split(":");const p=pk(id);if(!p)return;p[f]=f==="name"?inp.value:Math.max(1,+inp.value||1)});saveDesk();toast("Prices saved on this browser. The packs on the site use these prices.");return}
 });
 document.addEventListener("change",e=>{
+  if(e.target.dataset.audioseek!=null&&S.test&&S.test.deck){const t=+e.target.value;S.test.deck.t=t;if(S.test.deck.on)playDeck(t);else paintDeck();return}
   if(e.target.dataset.mkey){toggleSet(e.target.dataset.mkey,+e.target.dataset.multi,e.target.dataset.cap?+e.target.dataset.cap:0);return}
   if(e.target.dataset.fkey!=null&&e.target.dataset.oi!=null){if(S.test&&S.test.mock&&S.test.mock.flow)captureFlow();S.test.ans[e.target.dataset.fkey]=+e.target.dataset.oi;render();return}
   if(e.target.dataset.bkey!=null){S.test.ans[e.target.dataset.bkey+":b:"+e.target.dataset.bi]=+e.target.value;return}
@@ -1701,6 +1730,7 @@ document.addEventListener("change",e=>{
   if(e.target.id==="setfile"&&e.target.files[0]){const file=e.target.files[0],r=new FileReader();r.onload=()=>{try{const n=importSets(String(r.result||""));if(!saveDesk()){toast("That file was read, but this browser could not store it");return}render();toast(n+(n===1?" set":" sets")+" loaded into this browser")}catch(err){toast("That file is not a sets list")}};r.readAsText(file);e.target.value=""}
 });
 document.addEventListener("input",e=>{
+  if(e.target.dataset.audioseek!=null&&S.test&&S.test.deck){const time=document.getElementById("atime");if(time)time.textContent=clock(+e.target.value)+" / "+clock(S.test.deck.total);return}
   if(e.target.dataset.write){S.test.essay[e.target.dataset.write]=e.target.value;const w=document.querySelector(`[data-wc="${CSS.escape(e.target.dataset.write)}"]`);if(w)w.textContent=words(e.target.value)+" words";return}
   if(e.target.id==="essay"){S.test.essay[S.test.tab]=e.target.value;const w=$("#wc");if(w)w.textContent=words(e.target.value)+" words"}
 });

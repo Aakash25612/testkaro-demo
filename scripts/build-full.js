@@ -494,41 +494,67 @@ function listenLecture(lec) {
 }
 function formSheet(c) {
   const built = listenForm(c);
+  const rows = [
+    { label: "Name of the centre", answers: [c.place] },
+    { label: "Event", before: "the", answers: [c.event] },
+    { label: "Day", answers: [c.day] },
+    { label: "Tutor", answers: [c.tutor] },
+    { label: "Start time", answers: [c.time] },
+    { label: "End time", answers: [c.end] },
+    { label: "Room", answers: [c.room] },
+    { label: "Fee", answers: [c.fee, c.fee.replace(" rupees", ""), "free"] },
+    { label: "Phone number", answers: [c.phone, c.phone.replace(/\s/g, "")] },
+    { label: "Please bring", answers: [c.bring] }
+  ];
   return {
-    kind: "sheet", task: "Listening Part 1", audio: built.audio,
-    hint: "You will hear a conversation. Type one answer in each box. One or two words, or a number.",
-    questions: built.items.map(it => ({ prompt: it.q.replace(/\?$/, ""), answers: it.answers }))
+    layout: "form",
+    paperTitle: "BOOKING FORM",
+    instruction: "Complete the form below. Write the missing words or the number in each box.",
+    audio: built.audio,
+    questions: rows.map(r => Object.assign({ prompt: r.label }, r))
   };
 }
 function talkSheet(t) {
   const built = listenTalk(t);
   return {
-    kind: "sheet", task: "Listening Part 2", audio: built.audio,
-    hint: "You will hear a talk. Complete the notes. Write no more than three words and/or a number in each box.",
+    layout: "table",
+    paperTitle: t.title.toUpperCase(),
+    instruction: "Complete the table below. Write the missing words or the number in each box.",
+    audio: built.audio,
     questions: t.facts.map(f => ({ prompt: f[0], answers: [f[1], f[1].replace(/^the /, "")] }))
   };
 }
 function discussSheet(d) {
   return {
-    kind: "sheet", task: "Listening Part 3", audio: d.audio,
-    hint: "You will hear a discussion. Type a short answer in each box.",
+    layout: "questions",
+    instruction: "Answer the questions below. Write a short answer in each box.",
+    audio: d.audio,
     questions: d.qs.map(row => ({ prompt: row[0].replace(/\?$/, ""), answers: [row[1]] }))
   };
 }
 function lectureSheet(lec) {
   const audio = "Today's lecture is about " + lec.title + ". " + lec.lines.map(l => l[0] + " " + l[1] + ".").join(" ");
   return {
-    kind: "sheet", task: "Listening Part 4", audio,
-    hint: "You will hear a lecture. Complete the notes. Write no more than three words and/or a number in each box.",
+    layout: "notes",
+    paperTitle: lec.title.toUpperCase(),
+    instruction: "Complete the notes below. Write the missing words in each box.",
+    audio,
     questions: lec.lines.map(l => ({ prompt: l[0], answers: [l[1], l[1].replace(/^the /, "")] }))
   };
 }
 function ieltsListening(n) {
-  const c = CENTRES[n - 1];
-  const parts = [formSheet(c), talkSheet(TALKS[n - 1]), discussSheet(DISCUSS[n - 1]), lectureSheet(LECTURES[n - 1])];
-  const count = parts.reduce((n, it) => n + it.questions.length, 0);
-  if (count !== 40) throw new Error("IELTS listening questions " + count);
-  return parts;
+  const sections = [formSheet(CENTRES[n - 1]), talkSheet(TALKS[n - 1]), discussSheet(DISCUSS[n - 1]), lectureSheet(LECTURES[n - 1])];
+  let num = 1;
+  sections.forEach((s, si) => {
+    s.part = si + 1;
+    s.questions.forEach(q => {
+      q.n = num++;
+      if (!q.prompt) q.prompt = q.label;
+    });
+  });
+  const questions = sections.flatMap(s => s.questions);
+  if (questions.length !== 40) throw new Error("IELTS listening questions " + questions.length);
+  return [{ kind: "listen-paper", task: "Listening", sections, questions }];
 }
 
 function ieltsReading(n) {
@@ -618,9 +644,9 @@ function ieltsPaper(n) {
     short: "Full length · Listening, Reading, Writing, Speaking",
     minutes: 165,
     flow: true,
-    note: "A full Academic practice test: Listening about 30 minutes, Reading 60, Writing 60, Speaking about 14. Each listening part is one recording and an answer sheet. Speaking uses your microphone. The band is a practice estimate, not an official IELTS result.",
+    note: "A full Academic practice test: Listening about 30 minutes, Reading 60, Writing 60, Speaking about 14. Listening is one page: the player stays with the form, and every blank is a box. Speaking uses your microphone. The band is a practice estimate, not an official IELTS result.",
     parts: [
-      { id: "listening", label: "Listening", minutes: 32, intro: "Four parts, 40 questions. Play the recording, then type an answer in every box.", items: listening },
+      { id: "listening", label: "Listening", minutes: 32, intro: "One recording. All 40 questions stay on this page. Type an answer in every numbered box.", items: listening },
       { id: "reading", label: "Reading", minutes: 60, intro: "Three passages, 40 questions. The passage stays beside each question.", items: reading },
       { id: "writing", label: "Writing", minutes: 60, intro: "Task 1 then Task 2. Each task has its own timer inside the 60 minutes.", items: writing },
       { id: "speaking", label: "Speaking", minutes: 16, intro: "Part 1, a cue card, then Part 3. Record each answer.", items: speaking }
@@ -1087,13 +1113,14 @@ function assertPaper(paper, checks) {
       if (item.kind === "pick2" && item.answers.length !== 2) throw new Error("pick2");
       if (item.kind === "reorder" && item.answer.length !== item.paras.length) throw new Error("reorder");
       if ((item.kind === "speak" || item.kind === "listen-speak" || item.kind === "chart-speak") && !(item.seconds > 0)) throw new Error("speak timer");
-      if (item.kind === "sheet") {
+      if (item.kind === "sheet" || item.kind === "listen-paper") {
         if (!item.questions || !item.questions.length) throw new Error("empty sheet");
         item.questions.forEach(q => {
           if (q.options && (q.answer < 0 || q.answer >= q.options.length)) throw new Error("sheet option " + q.prompt);
           if (!q.options && (!q.answers || !q.answers.length)) throw new Error("sheet blank " + q.prompt);
         });
       }
+      if (item.kind === "listen-paper" && (!item.sections || item.sections.length !== 4)) throw new Error("listen parts");
     });
   });
   checks.forEach(c => {
@@ -1133,7 +1160,7 @@ for (let n = 1; n <= 5; n++) {
   const ielts = ieltsPaper(n);
   const lq = ielts.parts[0].items.reduce((sum, it) => sum + it.questions.length, 0);
   const rc = ielts.parts[1].items.length;
-  if (ielts.parts[0].items.length !== 4 || lq !== 40 || rc !== 40) throw new Error("IELTS " + lq + " " + rc);
+  if (ielts.parts[0].items.length !== 1 || lq !== 40 || rc !== 40) throw new Error("IELTS " + lq + " " + rc);
   const gt = ieltsGeneral(n);
   if (ielts.parts[2].items.length !== 2 || ielts.parts[3].items.length !== 9) throw new Error("IELTS skills");
   const gmat = gmatPaper(n);

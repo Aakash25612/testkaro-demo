@@ -1,5 +1,6 @@
 /* Full-length test player. Papers live in full.js. */
 function stopFlowMedia(){
+  if(S.test && S.test.deck) S.test.deck.on = false;
   if(window.speechSynthesis) window.speechSynthesis.cancel();
   if(S.hearTimer){ clearTimeout(S.hearTimer); S.hearTimer = null; }
   if(S.recTick){ clearInterval(S.recTick); S.recTick = null; }
@@ -90,6 +91,106 @@ function chartSVG(c){
 function waitsForAudio(item){
   return !!(item.audio && (item.kind === "listen-single" || item.kind === "listen-multi" || item.kind === "listen-type" || item.kind === "listen-speak" || item.kind === "listen-write"));
 }
+function clock(s){
+  s = Math.max(0, Math.round(s || 0));
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+}
+function speechSeconds(text){
+  const w = (String(text || "").trim().match(/\S+/g) || []).length;
+  return Math.max(8, Math.round(w / 2.2));
+}
+function ensureDeck(item){
+  const T = S.test, key = flowKey();
+  if(!T.deck || T.deck.key !== key){
+    const clips = (item.sections || []).map(s => ({ audio: s.audio || "", dur: speechSeconds(s.audio) }));
+    let at = 0;
+    clips.forEach(c => { c.start = at; at += c.dur; });
+    T.deck = { key, clips, total: at || 1, t: 0, on: false, vol: 1, utt: null };
+  }
+  return T.deck;
+}
+function deckSentences(deck){
+  const out = [];
+  (deck.clips || []).forEach(c => String(c.audio).split(/(?<=[.?!])\s+/).filter(Boolean).forEach(s => out.push(s)));
+  return out;
+}
+function paintDeck(){
+  const deck = S.test && S.test.deck;
+  if(!deck) return;
+  const time = document.getElementById("atime");
+  const seek = document.querySelector("[data-audioseek]");
+  const btn = document.querySelector("[data-audioplay]");
+  const vol = document.querySelector("[data-audiovol]");
+  if(time) time.textContent = clock(deck.t) + " / " + clock(deck.total);
+  if(seek && document.activeElement !== seek) seek.value = Math.round(Math.min(deck.total, deck.t));
+  if(btn){
+    btn.textContent = deck.on ? "II" : "▶";
+    btn.setAttribute("aria-label", deck.on ? "Pause" : "Play");
+  }
+  if(vol){
+    vol.textContent = deck.vol === 0 ? "Mute" : deck.vol < 1 ? "Low" : "Vol";
+    vol.setAttribute("aria-label", deck.vol === 0 ? "Unmute" : "Volume");
+  }
+}
+function playDeck(fromTime){
+  const item = currentItem();
+  if(!item || item.kind !== "listen-paper" || !S.test) return;
+  const deck = ensureDeck(item);
+  deck.on = false;
+  if(window.speechSynthesis) window.speechSynthesis.cancel();
+  deck.t = Math.max(0, Math.min(deck.total, fromTime == null ? deck.t : fromTime));
+  if(deck.t >= deck.total - 0.2) deck.t = 0;
+  deck.on = true;
+  const sentences = deckSentences(deck);
+  const ratio = deck.total ? deck.t / deck.total : 0;
+  const si = sentences.length ? Math.min(sentences.length - 1, Math.floor(ratio * sentences.length)) : 0;
+  const text = sentences.slice(si).join(" ");
+  paintDeck();
+  if(!window.speechSynthesis || !text){ deck.on = false; paintDeck(); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 0.92;
+  u.volume = deck.vol;
+  deck.utt = u;
+  u.onend = () => {
+    if(!S.test || S.test.deck !== deck || deck.utt !== u || !deck.on) return;
+    deck.t = deck.total;
+    deck.on = false;
+    paintDeck();
+  };
+  u.onerror = () => {
+    if(!S.test || S.test.deck !== deck || deck.utt !== u || !deck.on) return;
+    deck.on = false;
+    paintDeck();
+  };
+  window.speechSynthesis.speak(u);
+}
+function toggleDeck(){
+  const item = currentItem();
+  if(!item || item.kind !== "listen-paper") return;
+  const deck = ensureDeck(item);
+  if(deck.on){
+    deck.on = false;
+    if(window.speechSynthesis && typeof window.speechSynthesis.pause === "function") window.speechSynthesis.pause();
+    else if(window.speechSynthesis) window.speechSynthesis.cancel();
+    paintDeck();
+    return;
+  }
+  if(window.speechSynthesis && window.speechSynthesis.paused){
+    window.speechSynthesis.resume();
+    deck.on = true;
+    paintDeck();
+    return;
+  }
+  playDeck(deck.t >= deck.total ? 0 : deck.t);
+}
+function cycleVolume(){
+  const item = currentItem();
+  if(!item || item.kind !== "listen-paper") return;
+  const deck = ensureDeck(item);
+  deck.vol = deck.vol === 1 ? 0.45 : deck.vol > 0 ? 0 : 1;
+  if(deck.on) playDeck(deck.t);
+  else paintDeck();
+}
 function playItemAudio(item, key){
   const T = S.test;
   if(!item.audio || T.played[key]) return;
@@ -130,6 +231,8 @@ function ensureRemain(){
 }
 function armItem(){
   const item = currentItem();
+  if(!item) return;
+  if(item.kind === "listen-paper"){ ensureDeck(item); return; }
   if(S.test.stage !== "go") return;
   playItemAudio(item, flowKey());
   if((item.kind === "speak" || item.kind === "chart-speak") && !item.prep) maybeRecord(flowKey());
@@ -154,6 +257,15 @@ function flowTick(){
   if(pe) pe.textContent = fmt(Math.max(0, T.partLeft || 0));
   const ie = document.getElementById("itimer");
   if(ie && T.itemLeft != null) ie.textContent = fmt(Math.max(0, T.itemLeft));
+  if(T.deck && T.deck.on){
+    T.deck.t = Math.min(T.deck.total, T.deck.t + 1);
+    if(T.deck.t >= T.deck.total){
+      T.deck.t = T.deck.total;
+      T.deck.on = false;
+      if(window.speechSynthesis) window.speechSynthesis.cancel();
+    }
+    paintDeck();
+  }
   if(T.left <= 0){ submitTest(); return; }
   if(T.partLeft <= 0){ nextPart(); return; }
   if(T.itemLeft === 0){
@@ -174,7 +286,7 @@ function beginFlow(){
   T.phase = "taking";
   T.pi = 0; T.ii = 0;
   T.partLeft = T.mock.parts[0].minutes * 60;
-  T.ans = {}; T.essay = {}; T.multi = {}; T.order = {}; T.spoke = {}; T.heard = {}; T.played = {}; T.remain = {}; T.clips = {}; T.speakAi = {}; T.speakJobs = {};
+  T.ans = {}; T.essay = {}; T.multi = {}; T.order = {}; T.spoke = {}; T.heard = {}; T.played = {}; T.remain = {}; T.clips = {}; T.speakAi = {}; T.speakJobs = {}; T.deck = null;
   ensureRemain();
   render();
   armItem();
@@ -240,6 +352,7 @@ function revealText(){
   if(box) box.hidden = false;
   const tr = document.getElementById("transcript");
   if(tr) tr.hidden = false;
+  document.querySelectorAll(".script").forEach(el => { el.hidden = false; });
 }
 async function toggleMic(key){
   if(S.rec){ stopFlowMedia(); const el = document.getElementById("recstate"); if(el) el.textContent = "Saved · " + (S.test.spoke[key] || 0) + "s"; return; }
@@ -352,13 +465,77 @@ function sheetQuestion(item, key, q, i){
   const val = esc(S.test.essay[qk] || "");
   return `<label class="f">${i + 1}. ${esc(q.prompt)}<input class="answerbar" type="text" data-write="${qk}" value="${val}" placeholder="Write your answer" aria-label="Answer ${i + 1}"></label>`;
 }
+function unitCount(items){
+  return (items || []).reduce((m, it) => m + ((it.questions && it.questions.length) || 1), 0);
+}
+function listenBlank(key, i, n){
+  const val = esc(S.test.essay[key + ":q:" + i] || "");
+  return `<b class="qno">(${n})</b> <input class="lblank" type="text" data-write="${key}:q:${i}" value="${val}" aria-label="Question ${n}">`;
+}
+function listenPlayerBar(item){
+  const deck = ensureDeck(item);
+  const vol = deck.vol === 0 ? "Mute" : deck.vol < 1 ? "Low" : "Vol";
+  return `<div class="aplayer" role="group" aria-label="Recording">
+    <button type="button" class="aplay" data-audioplay aria-label="${deck.on ? "Pause" : "Play"}">${deck.on ? "II" : "▶"}</button>
+    <span class="atime" id="atime">${clock(deck.t)} / ${clock(deck.total)}</span>
+    <input class="aseek" type="range" min="0" max="${deck.total}" value="${Math.round(deck.t)}" step="1" data-audioseek aria-label="Recording position">
+    <button type="button" class="avol" data-audiovol aria-label="${deck.vol === 0 ? "Unmute" : "Volume"}">${vol}</button>
+  </div><p class="muted aplayer-note">Press play. The questions stay on this page while the recording runs.</p>`;
+}
+function listenSection(sec, key, start){
+  let i = start;
+  let inner = "";
+  if(sec.layout === "form"){
+    inner = `<h3>${esc(sec.paperTitle || "")}</h3><div class="lform">` + sec.questions.map(q => {
+      const box = listenBlank(key, i, q.n);
+      i++;
+      return `<div class="lrow"><span>${esc(q.label || q.prompt)}</span><span>${q.before ? esc(q.before) + " " : ""}${box}${q.after ? " " + esc(q.after) : ""}</span></div>`;
+    }).join("") + `</div>`;
+  } else if(sec.layout === "table"){
+    const cells = sec.questions.map(q => {
+      const box = listenBlank(key, i, q.n);
+      i++;
+      return `<td>${esc(q.prompt)} ${box}</td>`;
+    });
+    let rows = `<tr><th colspan="2">${esc(sec.paperTitle || "")}</th></tr>`;
+    for(let r = 0; r < cells.length; r += 2) rows += `<tr>${cells[r]}${cells[r + 1] || "<td></td>"}</tr>`;
+    inner = `<table class="ltable"><tbody>${rows}</tbody></table>`;
+  } else if(sec.layout === "notes"){
+    inner = `<h3>${esc(sec.paperTitle || "NOTES")}</h3>` + sec.questions.map(q => {
+      const box = listenBlank(key, i, q.n);
+      i++;
+      return `<p class="lnote">${esc(q.prompt)} ${box}</p>`;
+    }).join("");
+  } else {
+    inner = sec.questions.map(q => {
+      const box = listenBlank(key, i, q.n);
+      i++;
+      return `<p class="lnote">${esc(q.prompt)} ${box}</p>`;
+    }).join("");
+  }
+  const first = sec.questions[0].n, last = sec.questions[sec.questions.length - 1].n;
+  return {
+    html: `<section class="lpart"><p class="kicker">Part ${sec.part}: Questions ${first}–${last}</p><p class="linstruct">${esc(sec.instruction || "")}</p>${inner}<p class="script" hidden>${esc(sec.audio || "")}</p></section>`,
+    next: i
+  };
+}
+function listenPaperBody(item, key){
+  let at = 0;
+  const sections = (item.sections || []).map(sec => {
+    const built = listenSection(sec, key, at);
+    at = built.next;
+    return built.html;
+  }).join("");
+  return listenPlayerBar(item) + sections;
+}
 function flowIntro(){
   const T = S.test, m = T.mock, e = EXAMS[T.exam];
+  const total = m.parts.reduce((n, p) => n + unitCount(p.items), 0);
   return `<div class="troom"><div class="tbar"><div class="wrap"><div class="logo">${LOGO}<span>${esc(m.title)}</span></div><button class="btn ghost sm" type="button" data-navleave="${T.exam}">Leave</button></div></div>
     <div class="flow"><span class="kicker">${esc(e.official)}</span><h1>${esc(m.title)}</h1>
       <p>${esc(m.note || "")}</p>
-      <div class="flowcard"><b>${m.minutes} minutes · ${m.parts.reduce((n, p) => n + p.items.length, 0)} tasks</b>
-        <div class="seclist" style="margin-top:12px">${m.parts.map(p => `<div><b>${esc(p.label)}</b><span>${p.items.length} tasks · ${p.minutes} min</span></div>`).join("")}</div>
+      <div class="flowcard"><b>${m.minutes} minutes · ${total} questions</b>
+        <div class="seclist" style="margin-top:12px">${m.parts.map(p => `<div><b>${esc(p.label)}</b><span>${unitCount(p.items)} questions · ${p.minutes} min</span></div>`).join("")}</div>
       </div>
       <p class="muted">Listening is spoken by this device. Speaking tasks use your microphone. A result on this desk is a practice estimate, not an official score.</p>
       <button class="btn" type="button" data-beginflow>Begin the full test</button>
@@ -409,6 +586,8 @@ function flowRoom(){
     body = `<p class="kicker">${esc(item.task)}</p>${item.chart ? chartSVG(item.chart) : ""}${item.audio ? `<p class="muted">${esc(item.prompt || "Write what you heard.")}</p>` : `<h2>${esc(item.prompt || "")}</h2>`}
       ${item.posts ? `<div class="posts">${item.posts.map((p, i) => `<div class="post ${i === 0 ? "prof" : ""}"><b>${esc(p.who)}</b>${esc(p.text)}</div>`).join("")}</div>` : ""}
       ${answerField(key, "Your answer", true)}<div class="wc"><span data-wc="${key}">${words(T.essay[key])} words</span><span>${item.max ? item.min + "–" + item.max + " words" : "At least " + (item.min || 1) + " words"}</span></div><p class="muted">${esc(item.hint || "Submit the test and this writing is sent for an AI practice score.")}</p>`;
+  } else if(item.kind === "listen-paper"){
+    body = listenPaperBody(item, key);
   } else if(item.kind === "sheet"){
     body = `<p class="kicker">${esc(item.task)}</p><p class="muted">${esc(item.hint || "Type an answer in every box.")}</p><div class="sheetq">${item.questions.map((q, i) => sheetQuestion(item, key, q, i)).join("")}</div><p id="transcript" hidden>${esc(item.audio || "")}</p>`;
   } else if(item.kind === "fib"){
@@ -428,14 +607,19 @@ function flowRoom(){
     body = `<p class="kicker">${esc(item.task)}</p>${item.q ? `<h2>${esc(item.q)}</h2>` : ""}<div id="after-audio" ${item.audio && !heard ? "hidden" : ""}>${optionList(item, key)}${item.kind === "pick2" ? `<p class="muted">Choose two.</p>` : ""}${item.kind === "multi" || item.kind === "listen-multi" ? `<p class="muted">Select every correct option.</p>` : ""}</div>`;
   }
   const side = passage ? `<div class="flowcard"><span class="kicker">Passage</span>${passage.title ? `<h2>${esc(passage.title)}</h2>` : ""}${(passage.paras || []).map(p => `<p>${esc(p)}</p>`).join("")}</div>` : "";
-  const audioBtns = item.audio ? `<button class="btn ghost sm" type="button" data-replay>Play recording</button>${waitsForAudio(item) || item.kind === "sheet" ? `<button class="btn ghost sm" type="button" data-showtext>Audio did not play</button>` : ""}` : "";
+  const paper = item.kind === "listen-paper";
+  const audioBtns = paper
+    ? `<button class="btn ghost sm" type="button" data-showtext>Audio did not play</button>`
+    : item.audio ? `<button class="btn ghost sm" type="button" data-replay>Play recording</button>${waitsForAudio(item) || item.kind === "sheet" ? `<button class="btn ghost sm" type="button" data-showtext>Audio did not play</button>` : ""}` : "";
+  const crumb = paper ? `${part.label} · Questions 1–${item.questions.length}` : `${part.label} · ${T.ii + 1}/${part.items.length}`;
+  const palette = paper ? "" : `<div class="palette">${part.items.map((it, idx) => `<button type="button" data-jump="${idx}" class="${idx === T.ii ? "on" : ""}" style="width:auto;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:${idx === T.ii ? "var(--ink)" : "#fff"};color:${idx === T.ii ? "#fff" : "inherit"}">${idx + 1}</button>`).join("")}</div>`;
   return `<div class="troom"><div class="tbar"><div class="wrap">
       <div class="logo">${LOGO}<span class="muted" style="font-weight:700;font-size:14px">${esc(T.mock.title)}</span></div>
-      <span class="pill">${esc(part.label)} · ${T.ii + 1}/${part.items.length}</span>
+      <span class="pill">${esc(crumb)}</span>
       <div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="muted" style="font-size:12px">Part</span><span class="timer" id="ptimer">${fmt(Math.max(0, T.partLeft || 0))}</span>${T.itemLeft != null ? `<span class="muted" style="font-size:12px">${T.stage === "prep" ? "Prepare" : "Task"}</span><span class="timer ${T.itemLeft < 15 ? "low" : ""}" id="itimer">${fmt(Math.max(0, T.itemLeft))}</span>` : ""}<span class="muted" style="font-size:12px">Test</span><span class="timer ${T.left < 300 ? "low" : ""}" id="timer">${fmt(Math.max(0, T.left))}</span><button class="btn sm" type="button" data-submit>Submit</button></div>
     </div></div>
     <div class="flow">${part.intro && T.ii === 0 ? `<p class="muted">${esc(part.intro)}</p>` : ""}
-      <div class="palette">${part.items.map((it, idx) => `<button type="button" data-jump="${idx}" class="${idx === T.ii ? "on" : ""}" style="width:auto;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:${idx === T.ii ? "var(--ink)" : "#fff"};color:${idx === T.ii ? "#fff" : "inherit"}">${idx + 1}</button>`).join("")}</div>
+      ${palette}
       <div class="${side ? "flowsplit" : ""}">${side}<div class="flowcard">${body}<div class="row" style="margin-top:16px">${audioBtns}${T.ii > 0 ? `<button class="btn ghost" type="button" data-previtem>Back</button>` : ""}<span style="flex:1"></span>${last ? `<button class="btn" type="button" data-submit>Submit test</button>` : `<button class="btn" type="button" data-nextitem>Next</button>`}</div></div></div>
     </div></div>`;
 }
@@ -486,7 +670,7 @@ function gradeItem(item, key, T){
     const frac = setFrac(item.wrong, T.multi[key] || []);
     return { points: frac, max: 1, ok: frac === 1, right: item.wrong.map(i => item.words[i]).join(", "), yours: (T.multi[key] || []).map(i => item.words[i]).join(", ") || "—" };
   }
-  if(item.kind === "sheet"){
+  if(item.kind === "sheet" || item.kind === "listen-paper"){
     const subs = item.questions.map((q, i) => {
       const qk = key + ":q:" + i;
       if(q.options){

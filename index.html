@@ -248,6 +248,15 @@ a.chip:hover{background:#fff;transform:translateY(-2px)}
 .qedit{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.6)}
 .qedit .opts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .qedit .qtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.samebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.samebar p{margin:0;color:var(--muted);font-size:14.5px;max-width:62ch}
+.skillblock{display:grid;gap:0;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.skillblock h3{margin:0;padding:12px 16px;background:#e5f4ee;color:#1a4d3e;font-family:var(--f-display);font-size:22px}
+.ttable{width:100%;border-collapse:collapse;font-size:14px}
+.ttable th{text-align:left;padding:10px 14px;background:#f7f4ee;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.ttable td{padding:11px 14px;border-top:1px solid var(--line)}
+.ttable tr:nth-child(even) td{background:#fbf7f1}
+.practice{display:grid;gap:14px}
 .packedit .pr.fields{grid-template-columns:1fr 1fr 110px 110px}
 .adexams{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .adexam{display:grid;gap:4px;text-align:left;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:18px;padding:14px 16px;box-shadow:inset 0 1px 0 #fff}
@@ -527,7 +536,7 @@ body.desk .toast,body.no-join .toast{bottom:calc(20px + env(safe-area-inset-bott
     <h5>Programmes</h5>
     <div class="lib-grid">
       <a href="/ielts" data-nav>IELTS</a><a href="/pte" data-nav>PTE</a><a href="/toefl" data-nav>TOEFL</a>
-      <a href="/gmat" data-nav>GMAT</a><a href="/gre" data-nav>GRE</a><a href="/spoken-english" data-nav>Spoken English</a>
+      <a href="/gmat" data-nav>GMAT</a><a href="/gre" data-nav>GRE</a><a href="/spoken-english" data-nav>Spoken English</a><a href="/languages" data-nav>French & German</a>
     </div>
     <h5>Mock tests</h5>
     <div class="lib-grid">
@@ -537,7 +546,7 @@ body.desk .toast,body.no-join .toast{bottom:calc(20px + env(safe-area-inset-bott
   </div>
 </div>
 <div class="joinbar">
-  <div><b>Write to the academy</b><span>A question about an exam, a level, or a mock.</span></div>
+  <div><b>Not sure which exam or batch fits your timeline?</b><span>Write to the academy and we will point you to the right paper.</span></div>
   <a class="wa" id="join-wa" href="/#contact" data-nav aria-label="WhatsApp"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.7 13.5L3 21l4.7-1.2A9 9 0 1 0 12 3zm5 12.4c-.2.6-1.2 1.1-1.6 1.1-.4 0-1-.2-3.2-1.1-2.7-1.1-4.4-3.8-4.5-4-.2-.2-1-1.3-1-2.5s.6-1.8.9-2c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5.2.6.8 2 .8 2.1.1.2 0 .3-.1.5l-.3.4c-.1.1-.2.3-.1.5.2.3.7 1.2 1.5 1.9 1 .9 1.9 1.2 2.2 1.3.2.1.4.1.5-.1l.5-.6c.1-.2.3-.2.5-.1.2.1 1.4.7 1.6.8.2.1.4.2.4.3.1.3 0 .8-.2 1.3z"/></svg></a>
   <a class="btn sm" id="join" href="/#contact" data-nav>Join them</a>
   <button class="x" type="button" data-join-close aria-label="Dismiss">×</button>
@@ -575,30 +584,58 @@ const EXAMS = {
     lede:"Preparation for IELTS Academic and General Training.", scale:"0–9", scaleUnit:"Band score",
     length:"≈ 2 h 45 min", lengthNote:"Speaking can be on a separate day.", tileLine:"Academic and General Training. Listening, reading, writing and speaking.",
     sections:[["Listening","4 parts · 40 questions · about 30 min","listen"],["Reading","3 passages · 40 questions · 60 min","read"],["Writing","Task 1 and Task 2 · 60 min","write"],["Speaking","3 parts · 11–14 min, face to face","speak"]],
-    body:"Independent preparation. Not affiliated with IELTS, IDP or the British Council." },
-  pte: { key:"pte", name:"PTE", official:"PTE Academic", kicker:"Computer-based",
-    lede:"Preparation for PTE Academic.", scale:"10–90", scaleUnit:"Overall score",
-    length:"≈ 2 h 15 min", lengthNote:"22 tasks in one sitting.", tileLine:"Computer-based. 22 tasks in one sitting.",
-    sections:[["Speaking & Writing","Read aloud, repeat sentence, describe image, respond to a situation, essay","speak"],["Reading","Multiple choice, reorder paragraphs, fill in the blanks","read"],["Listening","Summarise spoken text, fill in the blanks, write from dictation","listen"],["Scoring","Computer-scored on the Global Scale of English","data"]],
-    body:"Independent preparation. Not affiliated with Pearson." },
+    body:"Independent preparation. Not affiliated with IELTS, IDP or the British Council.",
+    tasks:[
+      {skill:"Listening", rows:[["Part 1","A conversation in everyday life","About 8 min","10 questions"],["Part 2","A talk in everyday life","About 8 min","10 questions"],["Part 3","A conversation in a study setting","About 8 min","10 questions"],["Part 4","An academic talk","About 8 min","10 questions"]]},
+      {skill:"Reading", rows:[["Passage 1","A short factual passage","Part of 60 min","About 13 questions"],["Passage 2","A workplace or study passage","Part of 60 min","About 13 questions"],["Passage 3","A longer argument","Part of 60 min","About 14 questions"]]},
+      {skill:"Writing", rows:[["Task 1","At least 150 words","20 min","1"],["Task 2","At least 250 words","40 min","1"]]},
+      {skill:"Speaking", rows:[["Part 1","Familiar questions","4–5 min","1"],["Part 2","A cue card and a one-minute note","3–4 min","1"],["Part 3","A longer discussion","4–5 min","1"]]}
+    ] },
+  pte: { key:"pte", name:"PTE", official:"PTE Academic and PTE Core", kicker:"Academic · Core",
+    lede:"Preparation for PTE Academic and PTE Core.", scale:"10–90", scaleUnit:"Overall score",
+    length:"2 h 15 min", lengthNote:"Academic and Core use the same question types and the same time frame.", tileLine:"Academic and Core. Same tasks. 2 hours 15 minutes.",
+    sections:[["Speaking","Read aloud, repeat sentence, describe image, respond to a situation, answer short question","speak"],["Writing","Summarize written text and write email","write"],["Reading","Fill in the blanks, multiple choice, reorder paragraph","read"],["Listening","Summarize spoken text, fill in the blanks, write from dictation","listen"]],
+    body:"Independent preparation. Not affiliated with Pearson.",
+    tasks:[
+      {skill:"Speaking", rows:[["Read Aloud","Up to 60 words","40 sec","6 to 7"],["Repeat Sentence","3 to 9 sec","15 sec","10 to 12"],["Describe Image","N/A","40 sec","3 to 4"],["Respond to a Situation","Up to 60 words","40 sec","2 to 3"],["Answer Short Question","3 to 9 sec","10 sec","5 to 6"]]},
+      {skill:"Writing", rows:[["Summarize Written Text","Up to 200 words","10 min","1 to 2"],["Write Email","Up to 100 words","9 min","1 to 2"]]},
+      {skill:"Reading", rows:[["Reading & Writing FIB","Up to 200 words","Read. & Writ.","5 to 6"],["Multiple Choice, Multiple","Up to 275 words","Reading","1 to 2"],["Re-order Paragraph","Up to 110 words","Reading","2 to 3"],["Fill in the Blanks (Reading)","Up to 80 words","Reading","4 to 5"],["Multiple Choice, Single","Up to 110 words","Reading","1 to 2"]]},
+      {skill:"Listening", rows:[["Summarize Spoken Text","45 to 75 sec","8 min","1 to 2"],["Multiple Choice, Multiple","50 to 90 sec","Listening","1 to 2"],["Fill in the Blanks (Type In)","30 to 60 sec","Listening","2 to 3"],["Multiple Choice, Single","30 to 60 sec","Listening","1 to 2"],["Select Missing Word","20 to 70 sec","Listening","1 to 2"],["Highlight Incorrect Words","20 to 70 sec","List. & Read.","2 to 3"],["Write From Dictation","3 to 5 sec","List. & Writ.","3 to 4"]]}
+    ] },
   toefl: { key:"toefl", name:"TOEFL", official:"TOEFL iBT", kicker:"Updated January 2026",
     lede:"Preparation for the TOEFL iBT.", scale:"1–6", scaleUnit:"Band score",
     length:"Adaptive", lengthNote:"Reading and Listening adjust to your level. A 0–120 score is also reported for now.", tileLine:"iBT, updated January 2026. Scored in bands from 1 to 6.",
     sections:[["Reading","Complete the words, read in daily life, academic passage","read"],["Listening","Choose a response, conversation, announcement, academic talk","listen"],["Writing","Build a sentence, write an email, academic discussion","write"],["Speaking","Listen and repeat, take an interview","speak"]],
-    body:"Independent preparation. Not affiliated with ETS." },
+    body:"Independent preparation. Not affiliated with ETS.",
+    tasks:[
+      {skill:"Reading", rows:[["Complete the Words","A short academic text","Reading","1 set"],["Read in Daily Life","A notice, message, or post","Reading","1 set"],["Academic Passage","A longer passage with questions","Reading","1"]]},
+      {skill:"Listening", rows:[["Choose a Response","A short remark","Listening","1 set"],["Conversation","A campus conversation","Listening","1"],["Announcement","A short public announcement","Listening","1"],["Academic Talk","A lecture excerpt","Listening","1"]]},
+      {skill:"Writing", rows:[["Build a Sentence","Reorder the words","Writing","1 set"],["Write an Email","A short email","Writing","1"],["Academic Discussion","A professor post and two student posts","10 min","1"]]},
+      {skill:"Speaking", rows:[["Listen and Repeat","A sentence to repeat","Speaking","1 set"],["Take an Interview","Short spoken answers","Speaking","1"]]}
+    ] },
   gmat: { key:"gmat", name:"GMAT", official:"GMAT Focus Edition", kicker:"Focus Edition",
     lede:"Preparation for the GMAT Focus Edition.", scale:"205–805", scaleUnit:"Total score",
     length:"2 h 15 min", lengthNote:"Three 45-minute sections. No essay.", tileLine:"Focus Edition. Quant, Verbal and Data Insights.",
     sections:[["Quantitative","21 questions · 45 min","quant"],["Verbal","23 questions · 45 min","verbal"],["Data Insights","20 questions · 45 min","data"],["Section scores","60–90 each","clock"]],
-    body:"Independent preparation. Not affiliated with GMAC." },
+    body:"Independent preparation. Not affiliated with GMAC.",
+    tasks:[
+      {skill:"Quantitative", rows:[["Problem solving","Arithmetic, algebra, and word problems","45 min","21 questions"]]},
+      {skill:"Verbal", rows:[["Critical reasoning","An argument and the question it asks","45 min","23 questions"]]},
+      {skill:"Data Insights", rows:[["Data sufficiency and multi-source","Tables, graphs, and two sources","45 min","20 questions"]]}
+    ] },
   gre: { key:"gre", name:"GRE", official:"GRE General Test", kicker:"General Test",
     lede:"Preparation for the GRE General Test.", scale:"130–170", scaleUnit:"Verbal and Quant, each",
     length:"1 h 58 min", lengthNote:"No scheduled break. Writing is scored 0–6.", tileLine:"General Test. Verbal, Quant and Analytical Writing.",
     sections:[["Analytical Writing","1 issue essay · 30 min","write"],["Verbal Reasoning","2 sections · 27 questions · 41 min","verbal"],["Quantitative Reasoning","2 sections · 27 questions · 47 min","quant"],["Adaptive","Section 2 of Verbal and Quant depends on section 1","data"]],
-    body:"Independent preparation. Not affiliated with ETS." }
+    body:"Independent preparation. Not affiliated with ETS.",
+    tasks:[
+      {skill:"Analytical Writing", rows:[["Issue essay","Take a position and support it","30 min","1"]]},
+      {skill:"Verbal Reasoning", rows:[["Section 1","Reading and sentence questions","Part of 41 min","About half of 27"],["Section 2","Adapts from section 1","Part of 41 min","About half of 27"]]},
+      {skill:"Quantitative Reasoning", rows:[["Section 1","Arithmetic, algebra, geometry, data","Part of 47 min","About half of 27"],["Section 2","Adapts from section 1","Part of 47 min","About half of 27"]]}
+    ] }
 };
 const ORDER = ["ielts","pte","toefl","gmat","gre"];
-const SPOKEN = { key:"spoken", name:"Spoken English", kicker:"Beginner to advanced", lede:"Spoken English in three levels.",
+const SPOKEN = { key:"spoken", name:"Spoken, Business & Corporate English", kicker:"Beginner to advanced", lede:"Fluency for interviews, global workplaces, and campus life.",
   levels:[
     {id:"beginner",k:"Level 01",t:"Beginner",d:"For anyone who hesitates before a simple sentence.",points:["Vowel and consonant contrasts that change meaning.","Greetings, directions, a café order, a gate change.","Short answers that stay in English the whole way through."]},
     {id:"intermediate",k:"Level 02",t:"Intermediate",d:"For people who can talk and now need to keep going.",points:["Opinions with a reason and an example.","Campus life, a workplace update, a phone call.","Linking words you can actually say at speed."]},
@@ -608,7 +645,7 @@ const SPOKEN = { key:"spoken", name:"Spoken English", kicker:"Beginner to advanc
 const ME = {name:"Aarav Mehta", email:"aarav.mehta@gmail.com"};
 const S = {
   view:"home", exam:null, sub:"dash", credits:2,
-  packs:[{id:"p1",name:"Single test",tests:1,price:10},{id:"p5",name:"Starter pack",tests:5,price:50},{id:"p10",name:"Full prep pack",tests:10,price:100}],
+  packs:[{id:"p1",name:"Test Drive",tests:1,price:99,blurb:"1 full timed mock, an estimated score, and the answer breakdown."},{id:"p5",name:"Starter pack",tests:5,price:500,blurb:"5 timed mocks, score notes, and progress across attempts."},{id:"p10",name:"Full prep pack",tests:10,price:999,blurb:"10 full timed mocks and error-pattern tracking. No subscription and no expiry."}],
   pending:[
     {id:1,email:"priya.k@gmail.com",pack:"p5",utr:"428917365520",at:"Today, 2:41 pm"},
     {id:2,email:"rohit.s@yahoo.com",pack:"p1",utr:"428911093481",at:"Today, 1:15 pm"},
@@ -641,7 +678,7 @@ function loadDesk(){
     const d=JSON.parse(localStorage.getItem("tk-desk-v1")||"null");if(!d)return;
     ["unlocked","bundles","custom","meta","added","pending","granted","attempts","messages"].forEach(k=>{if(d[k]!=null)S[k]=d[k]});
     if(typeof d.credits==="number")S.credits=d.credits;
-    if(Array.isArray(d.packs)&&d.packs.length)S.packs=d.packs;
+    if(Array.isArray(d.packs)&&d.packs.length&&!d.packs.some(p=>p&&(p.price===10||p.price===50||p.price===100)))S.packs=d.packs;
     if(typeof d.qrImg==="string")S.qrImg=d.qrImg;
   }catch(e){}
 }
@@ -689,7 +726,7 @@ function route(path){
   if (!p) p = "/";
   const m = p.match(/^\/(ielts|pte|toefl|gmat|gre)\/mock-test$/);
   if (m) return {view:"mock", exam:m[1]};
-  const map = {"/":"home","/ielts":"ielts","/pte":"pte","/toefl":"toefl","/gmat":"gmat","/gre":"gre","/spoken-english":"spoken","/founder":"founder","/testimonials":"stories","/student":"student","/admin":"admin"};
+  const map = {"/":"home","/ielts":"ielts","/pte":"pte","/toefl":"toefl","/gmat":"gmat","/gre":"gre","/spoken-english":"spoken","/languages":"langs","/founder":"founder","/testimonials":"stories","/student":"student","/admin":"admin"};
   return {view:map[p] || "home", exam:null};
 }
 function applyRoute(){
@@ -722,7 +759,7 @@ function toast(msg){const t=$("#toast");t.innerHTML=msg;t.hidden=false;clearTime
 
 /* ---------- shared chrome ---------- */
 function chrome(active){
-  const links=[["IELTS","/ielts","ielts"],["PTE","/pte","pte"],["TOEFL","/toefl","toefl"],["GMAT","/gmat","gmat"],["GRE","/gre","gre"],["Spoken","/spoken-english","spoken"],["Founder","/founder","founder"],["Testimonials","/testimonials","stories"]];
+  const links=[["IELTS","/ielts","ielts"],["PTE","/pte","pte"],["TOEFL","/toefl","toefl"],["GMAT","/gmat","gmat"],["GRE","/gre","gre"],["Spoken","/spoken-english","spoken"],["Languages","/languages","langs"],["Founder","/founder","founder"],["Testimonials","/testimonials","stories"]];
   return `<header class="topbar"><div class="wrap">
     <a class="brand" href="/" data-nav><img src="/images/logo.jpg" alt="" width="56" height="56"><span class="word"><b>IELTS MIND MAP <span class="gold">ACADEMY</span></b><small>TestKaro</small></span></a>
     <nav class="links" aria-label="Programmes">${links.map(([l,h,k])=>`<a href="${h}" data-nav ${active===k?'aria-current="page"':""}>${l}</a>`).join("")}<a class="only-menu" href="/student" data-nav>Student desk</a><a class="only-menu" href="/admin" data-nav>Admin panel</a></nav>
@@ -731,7 +768,7 @@ function chrome(active){
   </div></header>`;
 }
 function footer(){
-  const links=[["IELTS","/ielts"],["PTE","/pte"],["TOEFL","/toefl"],["GMAT","/gmat"],["GRE","/gre"],["Spoken English","/spoken-english"],["Founder","/founder"],["Testimonials","/testimonials"],["Mock tests","/#mocks"]];
+  const links=[["IELTS","/ielts"],["PTE","/pte"],["TOEFL","/toefl"],["GMAT","/gmat"],["GRE","/gre"],["Spoken English","/spoken-english"],["French & German","/languages"],["Founder","/founder"],["Testimonials","/testimonials"],["Mock tests","/#mocks"]];
   return `<footer class="site"><div class="wrap">
     <div><div class="logo">${LOGO}<span class="word"><b>IELTS MIND MAP <span class="gold">ACADEMY</span></b></span></div><p class="script">Mistakes are proof that you're trying!</p></div>
     <nav class="footlinks" aria-label="Footer">${links.map(([l,h])=>`<a href="${h}" data-nav>${l}</a>`).join("")}<a href="/admin" data-nav>Admin</a></nav>
@@ -739,10 +776,13 @@ function footer(){
   </div></footer>`;
 }
 function packTiles(cls){
+  const kick={p1:"Test Drive",p5:"Lock-In Mode",p10:"Exam-Day Ready"};
   return S.packs.map((p,i)=>`<div class="tile ${i===1?"t-cream pop":"t-light"} ${cls} pack lift">${i===1?'<span class="pill acc">Most picked</span>':""}
-    <span class="kicker">${esc(p.name)}</span>
+    <span class="kicker">${kick[p.id]||"Pack"}</span>
     <div class="price">${inr(p.price)} <small>/ ${p.tests} test${p.tests>1?"s":""}</small></div>
-    <ul><li>Any exam: IELTS, PTE, TOEFL, GMAT, GRE</li><li>Timed paper, exam-style score</li><li>Answer review</li>${p.tests>=5?"<li>Progress across attempts</li>":""}</ul>
+    <b>${esc(p.name)}</b>
+    <p>${esc(p.blurb||"")}</p>
+    <ul><li>Any exam: IELTS, PTE, TOEFL, GMAT, GRE</li><li>No subscription and no expiry</li></ul>
     <button class="btn ${i===1?"":"ghost"}" type="button" data-buy="${p.id}">Buy ${p.tests} test${p.tests>1?"s":""}</button></div>`).join("");
 }
 function slotTile(cls, label, where){
@@ -751,7 +791,7 @@ function slotTile(cls, label, where){
 
 /* ---------- home ---------- */
 function home(){
-  const marquee = ["IELTS","PTE Academic","TOEFL iBT","GMAT Focus","GRE General","Spoken English","Mind maps","Timed mocks"];
+  const marquee = ["IELTS","PTE Academic","PTE Core","TOEFL iBT","GMAT Focus","GRE General","Spoken & Business English","French & German"];
   const mockThemes = {ielts:"t-plum c4 r2",pte:"t-gold c4 r2",toefl:"t-lilac c4 r2",gmat:"t-ink c6 r2",gre:"t-cream c6 r2"};
   return `${chrome("home")}
   <main>
@@ -760,21 +800,21 @@ function home(){
         <p class="est">Est. 2022</p>
         <h1 data-split>IELTS Mind Map Academy</h1>
         <p class="tagline">Mistakes are proof that you're trying!</p>
-        <p class="lede">A prep studio for people going abroad. Pick your exam, open its page, then sit a mock built for that exam on TestKaro.</p>
+        <p class="lede">Our platform is built to fix the biggest flaw in foreign exam prep: paying for coaching and still having zero clarity on where you stand. From day one, we benchmark your exact level, map a clear route forward, and train you 1-on-1 or in small batches scheduled across global time zones with national and international specialists, until your mock test score shows you are ready.</p>
         <div class="row"><a class="btn" href="#programmes" data-nav>Choose an exam</a><a class="btn ghost light" href="/#mocks" data-nav>See mock tests</a></div>
       </div>
       <div class="tile t-cream c4 r2 emblem-tile m-full"><div class="emblem" id="emblem"><div class="ring"></div><img src="/images/logo.jpg" alt="">${PLANE}</div></div>
-      <div class="tile t-gold c2 stat"><b class="big" data-count="6">6</b><span class="lbl">Programmes</span></div>
-      <div class="tile t-lilac c2 stat"><b class="big" data-count="5">5</b><span class="lbl">Free mocks each</span></div>
-      <div class="tile t-ink c4"><span class="kicker">Since</span><b class="big" data-count="2022" data-from="1990">2022</b><p>Teaching students headed abroad.</p></div>
-      <div class="tile t-lilac c4"><span class="ico">${ico("read")}</span><b class="tname">Mind maps</b><p>Each paper is drawn as a map before it is timed.</p></div>
-      <a class="tile t-gold c4 m-full" href="/#mocks" data-nav><span class="kicker">Free mocks</span><b class="big">5</b><p>Five free sets on every exam. Paid sets stay visible, locked until you unlock them.</p><span class="go">→</span></a>
+      <div class="tile t-gold c4"><span class="kicker">Programmes</span><b class="big">8</b><p>Global tracks: IELTS, PTE, TOEFL, GMAT, GRE, Spoken and Business English, French and German. All under one roof.</p></div>
+      <div class="tile t-lilac c4"><span class="kicker">Batch size</span><b class="tname">1-on-1 & micro-batches</b><p>Individual and capped small batches, so you never sit unseen with your mic muted.</p></div>
+      <div class="tile t-ink c4"><span class="kicker">Since</span><b class="big" data-count="2022" data-from="1990">2022</b><p>Global exam prep with trusted study-abroad partners.</p></div>
+      <div class="tile t-cream c4"><span class="kicker">Our approach</span><b class="tname">A clear score roadmap</b><p>Unfiltered level checks and crystal-clear score roadmaps. No fake band predictions.</p></div>
+      <a class="tile t-gold c4 m-full" href="/#mocks" data-nav><span class="kicker">Mocks</span><b class="big">5</b><p>Five free mock tests. Test your real level before spending a rupee. Paid sets stay visible and unlock whenever you are ready.</p><span class="go">→</span></a>
     </div></section>
 
     <div class="marquee" aria-hidden="true"><div class="track">${[...marquee,...marquee].map(m=>`<span>${m}</span>`).join("")}</div></div>
 
     <section class="wrap section" id="programmes">
-      <div class="sec-head"><div><span class="kicker">Programmes</span><h2 data-split>Open an exam directly.</h2></div><p>Six programmes. Every exam has its own page and its own list of mock sets.</p></div>
+      <div class="sec-head"><div><span class="kicker">Programmes</span><h2 data-split>Open an exam directly.</h2></div><p>Eight tracks. Every exam has its own page and its own list of mock sets. Spoken English covers business and corporate work. French and German are taught by national and international trainers.</p></div>
       <div class="bento">
         ${examTile("ielts","t-plum c7 r3","Flagship","9.0",true)}
         ${examTile("pte","t-cream c5 r2","Computer test","90")}
@@ -782,16 +822,17 @@ function home(){
         ${examTile("gmat","t-gold c4 r2","Management","805")}
         ${examTile("gre","t-lilac c3 r2","Graduate school","170")}
         <div class="tile t-cream c5 r2">
-          <a href="/spoken-english" data-nav style="text-decoration:none;color:inherit;display:grid;gap:8px"><span class="kicker">Speaking path</span><b class="big mid">Spoken English</b><p>Beginner, intermediate and advanced.</p></a>
+          <a href="/spoken-english" data-nav style="text-decoration:none;color:inherit;display:grid;gap:8px"><span class="kicker">Speaking path</span><b class="big mid">Spoken, Business & Corporate English</b><p>Beginner to advanced. Fluency for interviews, global workplaces, and campus life.</p></a>
           <div class="row">${SPOKEN.levels.map(l=>`<a class="chip" href="/spoken-english#${l.id}" data-nav>${l.t}</a>`).join("")}</div>
           <span class="bgword">Aa</span>
         </div>
+        <a class="tile t-ink c4" href="/languages" data-nav><span class="kicker">Foreign languages</span><b class="big mid">French & German</b><p>Taught by national and international trainers.</p><span class="go">→</span></a>
         <a class="tile t-gold c7" href="/#contact" data-nav><span class="kicker">Not sure which exam?</span><b class="big mid">Ask the academy</b><p>Tell us where you are applying and we will point you to the right paper.</p><span class="go">→</span></a>
       </div>
     </section>
 
     <section class="wrap section" id="mocks">
-      <div class="sec-head"><div><span class="kicker">TestKaro mock desk</span><h2 data-split>Five free sets. The rest stay locked on the page.</h2></div><p>Open an exam to see every mock. The first five start immediately. Paid sets are listed underneath, with a lock, until that set is paid for.</p></div>
+      <div class="sec-head"><div><span class="kicker">TestKaro mock desk</span><h2 data-split>Pay only for the mock tests you take.</h2></div><p>5 free mocks included on every exam. Need extra reps? Unlock more sets with zero subscriptions and zero expiry dates.</p></div>
       <div class="bento">
         ${ORDER.map(k=>{const e=EXAMS[k],sets=setsOf(k),free=sets.filter(s=>s.access==="free").length,paid=sets.length-free;return `<a class="tile ${mockThemes[k]}" href="/${k}/mock-test" data-nav>
           <span class="kicker">${e.name}</span><b class="big">${free} free</b><p>${paid} paid sets visible, locked until unlock. Scored on the ${e.name} scale.</p>
@@ -801,11 +842,11 @@ function home(){
     </section>
 
     <section class="wrap section">
-      <div class="sec-head"><div><span class="kicker">The route</span><h2 data-split>Map it. Practise it. Then fly.</h2></div></div>
+      <div class="sec-head"><div><span class="kicker">The route</span><h2 data-split>Map it. Practise it. Fly.</h2></div></div>
       <div class="bento">
         <div class="tile t-light c12 route-tile">
           <svg class="route" viewBox="0 0 1100 120" aria-hidden="true"><path class="draw" pathLength="1" d="M10 92 C 190 92, 250 22, 380 24 S 640 104, 790 58 980 26, 1090 32" fill="none" stroke="#c6a15a" stroke-width="2"/><path class="dash" d="M10 92 C 190 92, 250 22, 380 24 S 640 104, 790 58 980 26, 1090 32" fill="none" stroke="#4c1d78" stroke-opacity=".35" stroke-width="1.4"/><circle cx="10" cy="92" r="7" fill="#4c1d78"/><circle cx="380" cy="24" r="7" fill="#4c1d78"/><circle cx="790" cy="58" r="7" fill="#4c1d78"/><circle cx="1090" cy="32" r="7" fill="#c6a15a"/></svg>
-          <ol class="steps3"><li><b>Map</b><span>The paper becomes a diagram you can revise in minutes.</span></li><li><b>Practise</b><span>Sit the mock for your exam. TestKaro times and scores it.</span></li><li><b>Fly</b><span>Book the real test when the mock scores are steady.</span></li></ol>
+          <ol class="steps3"><li><b>Map</b><span>Ditch thick textbooks. Turn tricky essays, quant traps, and speaking prompts into visual mind maps that stick.</span></li><li><b>Practise</b><span>Sit timed mock tests on this platform, with score insights and feedback on your writing and speaking.</span></li><li><b>Proof</b><span>Walk into exam day knowing your score range. Check real student scorecards on the Testimonials page.</span></li></ol>
         </div>
       </div>
     </section>
@@ -825,8 +866,8 @@ function home(){
         <details class="card" open><summary>Is there a different mock for each exam?</summary><p>Yes. IELTS, PTE, TOEFL, GMAT and GRE each have their own mock page, paper, timing and score scale. Open the exam from the mock desk to see exactly what it contains.</p></details>
         <details class="card"><summary>Is the mock score my real score?</summary><p>No. It is a practice estimate from this site. Official scores come only from the exam body.</p></details>
         <details class="card"><summary>Can one pack be used for different exams?</summary><p>Yes. A credit is not tied to an exam. One credit unlocks one paid set on any exam.</p></details>
-        <details class="card"><summary>Are the tests free?</summary><p>No. Packs start at a single test. Spoken English levels are taught in class, separate from the mock desk.</p></details>
-        <details class="card"><summary>Are listening and speaking on the mock desk?</summary><p>Not yet. They are coached in class. The mock desk times the reading, writing and reasoning parts of each exam.</p></details>
+        <details class="card"><summary>Are the tests free?</summary><p>Five mocks on every exam are free. Extra sets are ₹99 each, or in packs of 5 and 10. There is no subscription and no expiry. Spoken English and French and German are taught in class.</p></details>
+        <details class="card"><summary>Do PTE Academic and PTE Core differ?</summary><p>On this desk they use the same question types and the same time frame. The full test is 2 hours 15 minutes, scored from 10 to 90.</p></details>
         <details class="card"><summary>How long after I pay?</summary><p>Each UPI payment is checked by hand, usually within a few hours. The set unlocks when the academy grants it from the admin panel.</p></details>
       </div>
     </section>
@@ -884,12 +925,31 @@ function spokenPage(){
   const course = c.course ? `<div class="tile t-light c12 prose"><span class="kicker">About the course</span>${paras(c.course)}</div>` : SLOTS ? slotTile("c12","About the course","spoken.course") : "";
   return `${chrome("spoken")}<article class="page"><div class="wrap">
     <div class="bento">
-      <header class="tile t-plum c8 r2"><span class="kicker">${SPOKEN.kicker}</span><h1 class="big huge" data-split>Spoken English</h1><p class="lede-l">${c.intro?esc(c.intro):SPOKEN.lede}</p><div class="row"><a class="btn" href="/#contact" data-nav>Book a level</a></div></header>
+      <header class="tile t-plum c8 r2"><span class="kicker">${SPOKEN.kicker}</span><h1 class="big huge" data-split>Spoken, Business & Corporate English</h1><p class="lede-l">${c.intro?esc(c.intro):SPOKEN.lede}</p><div class="row"><a class="btn" href="/#contact" data-nav>Book a level</a></div></header>
       <div class="tile t-gold c4 r2 m-full"><span class="kicker">Levels</span><b class="big huge" data-count="3">3</b><p>Beginner, intermediate and advanced.</p></div>
       ${SPOKEN.levels.map((lv,i)=>`<article class="tile ${["t-light","t-cream","t-lilac"][i]} c4 r2 level m-full" id="${lv.id}"><span class="kicker">${lv.k}</span><h2>${lv.t}</h2><p>${lv.d}</p><ul>${lv.points.map(p=>`<li>${p}</li>`).join("")}</ul></article>`).join("")}
       ${course}
     </div>
   </div></article>${footer()}`;
+}
+function languagesPage(){
+  return `${chrome("langs")}<article class="page"><div class="wrap">
+    <div class="bento">
+      <header class="tile t-plum c8 r2"><span class="kicker">Foreign languages</span><h1 class="big huge" data-split>French & German</h1><p class="lede-l">French and German, taught by national and international trainers.</p><div class="row"><a class="btn" href="/#contact" data-nav>Ask about a batch</a></div></header>
+      <div class="tile t-gold c4 r2 m-full"><span class="kicker">Trainers</span><b class="big mid">National and international</b><p>Small batches, scheduled across time zones.</p></div>
+      <article class="tile t-light c6"><span class="kicker">Language 01</span><h2>French</h2><p>For study, work, and life in a French-speaking place. Tell the academy your level when you write.</p></article>
+      <article class="tile t-cream c6"><span class="kicker">Language 02</span><h2>German</h2><p>For study, work, and life in a German-speaking place. Tell the academy your level when you write.</p></article>
+    </div>
+  </div></article>${footer()}`;
+}
+function taskBoard(e){
+  const skills=e.tasks||[];
+  if(!skills.length)return "";
+  const on=skills.some(s=>s.skill===S.skill)?S.skill:"all";
+  const shown=on==="all"?skills:skills.filter(s=>s.skill===on);
+  const chips=`<div class="setfilters" role="tablist"><button type="button" data-skill="all" class="${on==="all"?"on":""}">All skills</button>${skills.map(s=>`<button type="button" data-skill="${esc(s.skill)}" class="${on===s.skill?"on":""}">${esc(s.skill)}</button>`).join("")}</div>`;
+  const tables=shown.map(s=>`<section class="skillblock"><h3>${esc(s.skill)}</h3><div class="tablewrap"><table class="ttable"><thead><tr><th>Task</th><th>Prompt</th><th>Time</th><th>Count</th></tr></thead><tbody>${s.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>`).join("");
+  return `<div class="practice">${chips}${tables}</div>`;
 }
 function setCard(set){
   const open=isOpen(set), n=qCount(set), mins=paperOf(set)?.minutes||set.minutes||MOCKS[set.exam].minutes;
@@ -910,8 +970,8 @@ function mockPage(k){
     ${switcher(k,"m")}
     <div class="bento">
       <header class="tile t-plum c8 r2"><span class="kicker">TestKaro · ${e.official}</span><h1 class="big" style="font-size:clamp(44px,6vw,80px)" data-split>${e.name} mock tests</h1>
-        <p class="lede-l">${free.length} free sets are open. ${paid.length} paid sets stay on this page with a lock until you unlock that set. Scored on the ${e.name} scale.</p>
-        <div class="row"><a class="btn" href="#sets">Browse the sets</a><span class="credit">${free.length} free · ${paid.filter(s=>!isOpen(s)).length} locked</span></div></header>
+        <p class="lede-l">${k==="pte"?"PTE Academic and PTE Core use the same question types and the same 2 hour 15 minute paper.":e.length+" · "+e.lengthNote} ${free.length} free mocks are open. ${paid.length} paid mocks stay on this page until you unlock them.</p>
+        <div class="row"><a class="btn" href="#practice">See question types</a><a class="btn ghost light" href="#sets">Browse the mocks</a></div></header>
       <div class="tile t-gold c4 r2 m-full"><span class="kicker">Scored as</span><b class="big huge">${e.scale}</b><p>${e.scaleUnit}. A practice estimate, not an official score.</p></div>
       <div class="tile t-ink c6 r2"><span class="kicker">What a full set contains</span>
         <div class="seclist">${m.sections.map(s=>`<div><b>${esc(s.label)}</b><span>${s.kind==="mcq"?`${s.questions.length} questions`:`${s.minWords}+ words`} · ${s.time}</span></div>`).join("")}</div>
@@ -922,7 +982,9 @@ function mockPage(k){
       <div class="tile t-cream c12"><span class="kicker">Other exams</span><div class="row">${ORDER.filter(x=>x!==k).map(x=>`<a class="chip" href="/${x}/mock-test" data-nav>${EXAMS[x].name} sets →</a>`).join("")}</div></div>
     </div>
     <section class="setboard" id="sets">
-      <div class="setfilters" role="tablist">${[["all","All"],["free","Free"],["paid","Paid"]].map(([id,label])=>`<button type="button" data-setfilter="${id}" class="${filter===id?"on":""}">${label}</button>`).join("")}</div>
+      ${k==="pte"?`<div class="samebar"><span class="pill acc">PTE Academic</span><span class="pill acc">PTE Core</span><p>Same question types and the same time frame. The full test is 2 hours 15 minutes.</p></div>`:""}
+      <div id="practice"><header><span class="kicker">Practice by question type</span><h2>${k==="pte"?"The tasks in a full PTE paper.":"The tasks in a full "+e.name+" paper."}</h2></header>${taskBoard(e)}<p class="muted" style="font-size:14px">These are the question types and timings. The timed mocks you can start are listed underneath. A result on this desk is a practice estimate.</p></div>
+      <div class="setfilters" role="tablist">${[["all","All mocks"],["free","Free"],["paid","Paid"]].map(([id,label])=>`<button type="button" data-setfilter="${id}" class="${filter===id?"on":""}">${label}</button>`).join("")}</div>
       ${showF?`<header><span class="kicker">Free</span><h2>Start any of these ${free.length}.</h2></header><div class="setlist">${free.map(setCard).join("")}</div>`:""}
       ${showP?`<header><span class="kicker">Paid</span><h2>Locked until you unlock the set.</h2></header><div class="setlist">${paid.map(setCard).join("")}</div>
       <div class="bundle"><div><span class="kicker" style="color:#f0d48a">Bundle</span><b style="font-family:var(--f-display);font-size:28px">${esc(bundle.label)}</b><p>Unlock all ${paid.length} paid ${e.name} sets for ${inr(bundle.price)}, the price of 6.</p></div><button class="btn" type="button" data-bundle="${k}" ${S.bundles&&S.bundles[k]?"disabled":""}>${S.bundles&&S.bundles[k]?"Bundle unlocked":`Unlock 8 · ${inr(bundle.price)}`}</button></div>`:""}
@@ -1178,7 +1240,7 @@ const SCORE={
       parts:[{label:`Reading · ${r.c}/${r.n} correct`,value:rb.toFixed(1),frac:rb/9},{label:`Writing Task 2 · ${w.w} words`,value:wb.toFixed(1),frac:wb/9}],essay:w}},
   pte(T){const r=mcqStat(T,0),w=essayStat(T,1);const rs=Math.round(10+80*r.p),ws=w.w?Math.round(10+80*w.f):10,o=Math.round((rs+ws)/2);
     return {score:o,label:`${o} / 90`,head:{text:String(o),sub:"overall, on the 10–90 scale",frac:(o-10)/80},
-      parts:[{label:`Reading · ${r.c}/${r.n} correct`,value:rs,frac:(rs-10)/80},{label:`Write Essay · ${w.w} words`,value:ws,frac:(ws-10)/80}],essay:w}},
+      parts:[{label:`Reading · ${r.c}/${r.n} correct`,value:rs,frac:(rs-10)/80},{label:`Writing · ${w.w} words`,value:ws,frac:(ws-10)/80}],essay:w}},
   toefl(T){const r=mcqStat(T,0),w=essayStat(T,1);const rb=half(1+5*r.p),wb=w.w?half(1+5*w.f):1,o=half((rb+wb)/2);
     return {score:o,label:`Band ${o.toFixed(1)}`,head:{text:o.toFixed(1),sub:"band, on the 1–6 scale",frac:o/6},
       parts:[{label:`Reading · ${r.c}/${r.n} correct`,value:rb.toFixed(1),frac:rb/6},{label:`Academic Discussion · ${w.w} words`,value:wb.toFixed(1),frac:wb/6}],essay:w}},
@@ -1423,7 +1485,7 @@ function admin(){
 /* ---------- render + motion ---------- */
 function render(){
   const a=$("#app"),v=S.view;
-  const titles={home:"IELTS Mind Map Academy",stories:"Testimonials",founder:"Founder",student:"Student desk",admin:"Admin",test:"Mock test",spoken:"Spoken English"};
+  const titles={home:"IELTS Mind Map Academy",stories:"Testimonials",founder:"Founder",student:"Student desk",admin:"Admin",test:"Mock test",spoken:"Spoken English",langs:"French & German"};
   const label=v==="mock"?`${EXAMS[S.exam].name} mock test`:EXAMS[v]?.name||titles[v]||"IELTS Mind Map Academy";
   document.title=v==="home"?"IELTS Mind Map Academy · TestKaro":`${label} · IELTS Mind Map Academy`;
   const marketing=!["student","admin","test"].includes(v);
@@ -1431,7 +1493,7 @@ function render(){
   const join=$("#join"),wa=$("#join-wa");
   if(join&&wa){const href=WHATSAPP?`https://wa.me/${WHATSAPP}`:"/#contact";join.href=href;wa.href=href;join.toggleAttribute("data-nav",!WHATSAPP);wa.toggleAttribute("data-nav",!WHATSAPP);if(WHATSAPP){join.target=wa.target="_blank";join.rel=wa.rel="noopener"}}
   a.className=marketing?"enter":"";
-  a.innerHTML=v==="student"?student():v==="test"?testRoom():v==="admin"?admin():v==="stories"?stories():v==="founder"?founderPage():v==="spoken"?spokenPage():v==="mock"?mockPage(S.exam):EXAMS[v]?examPage(v):home();
+  a.innerHTML=v==="student"?student():v==="test"?testRoom():v==="admin"?admin():v==="stories"?stories():v==="founder"?founderPage():v==="spoken"?spokenPage():v==="langs"?languagesPage():v==="mock"?mockPage(S.exam):EXAMS[v]?examPage(v):home();
   const cv=a.querySelector("#qr");if(cv)drawQR(cv);
   if(v==="admin"&&(S.sub==="tests"||S.sub==="home"))checkApi();
   enhance();
@@ -1490,7 +1552,7 @@ function focusHash(){
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{
   if(e.target.id==="library"){e.target.hidden=true;return}
-  const t=e.target.closest("a[data-nav],[data-menu],[data-filter],[data-go],[data-buy],[data-buylink],[data-buystep],[data-close],[data-scrim],[data-sub],[data-start],[data-startexam],[data-startset],[data-unlock],[data-usecredit],[data-bundle],[data-setfilter],[data-tab],[data-submit],[data-model],[data-grant],[data-reject],[data-savepacks],[data-library],[data-lib-close],[data-top],[data-join-close],[data-editset],[data-editexam],[data-addset],[data-addmcq],[data-delq],[data-saveset],[data-closeedit],[data-downloadsets],[data-manage],[data-previewset],[data-delset],[data-endpreview]");
+  const t=e.target.closest("a[data-nav],[data-menu],[data-filter],[data-go],[data-buy],[data-buylink],[data-buystep],[data-close],[data-scrim],[data-sub],[data-start],[data-startexam],[data-startset],[data-unlock],[data-usecredit],[data-bundle],[data-setfilter],[data-skill],[data-tab],[data-submit],[data-model],[data-grant],[data-reject],[data-savepacks],[data-library],[data-lib-close],[data-top],[data-join-close],[data-editset],[data-editexam],[data-addset],[data-addmcq],[data-delq],[data-saveset],[data-closeedit],[data-downloadsets],[data-manage],[data-previewset],[data-delset],[data-endpreview]");
   if(!t)return;
   if(t.matches("a[data-nav]")){
     const url=new URL(t.getAttribute("href"),location.href);
@@ -1533,6 +1595,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.usecredit){const set=findSet(t.dataset.usecredit);if(!set||S.credits<1)return;S.credits--;if(!S.unlocked.includes(set.id))S.unlocked.push(set.id);saveDesk();render();toast(`${set.title} unlocked with 1 credit`);return}
   if(t.dataset.bundle){if(S.bundles&&S.bundles[t.dataset.bundle])return;openBundle(t.dataset.bundle);return}
   if(t.dataset.setfilter){S.setFilter=t.dataset.setfilter;render();const el=$("#sets");if(el)el.scrollIntoView({block:"start"});return}
+  if(t.dataset.skill){S.skill=t.dataset.skill;render();const el=$("#practice");if(el)el.scrollIntoView({block:"start"});return}
   if(t.dataset.editexam){S.editExam=t.dataset.editexam;S.editing=null;render();return}
   if(t.dataset.manage){S.sub="tests";S.editExam=t.dataset.manage;S.editing=null;render();window.scrollTo(0,0);return}
   if(t.dataset.previewset){openPreview(t.dataset.previewset);return}

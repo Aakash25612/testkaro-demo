@@ -5,7 +5,7 @@
   A saved edit in the browser overrides the paper for that set.
 */
 (function () {
-  const PRICE = 10;
+  const PRICE = 99;
   const exams = ["ielts", "pte", "toefl", "gmat", "gre"];
 
   function q(t, o, a) { return { t: t, o: o, a: a }; }
@@ -235,7 +235,7 @@
 
   const banks = { ielts: from(IELTS), pte: from(PTE), toefl: from(TOEFL), gmat: from(IELTS), gre: from(IELTS) };
   const minutes = { ielts: 40, pte: 35, toefl: 30, gmat: 30, gre: 35 };
-  const names = { ielts: "IELTS Academic", pte: "PTE Academic", toefl: "TOEFL iBT", gmat: "GMAT Focus", gre: "GRE General" };
+  const names = { ielts: "IELTS Academic", pte: "PTE", toefl: "TOEFL iBT", gmat: "GMAT Focus", gre: "GRE General" };
 
   function paperFor(exam, item, n) {
     if (exam === "gmat") return gmatPaper(item, n);
@@ -275,7 +275,7 @@
   });
 
   window.TK_SET_PRICE = PRICE;
-  window.TK_BUNDLE = { price: 60, count: 8, label: "Buy 6, get 2 free" };
+  window.TK_BUNDLE = { price: 594, count: 8, label: "Buy 6, get 2 free" };
   window.TK_SETS = sets;
   window.TK_EMPTY = function (exam, title) {
     const item = { topic: title || "New set", paras: ["Write the passage here."], qs: [q("Write the question here.", ["Option A", "Option B", "Option C", "Option D"], 0)], prompt: "Write the task the student must answer.", posts: null };

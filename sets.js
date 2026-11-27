@@ -260,7 +260,15 @@
         useBase: n === 1,
         paper: null
       };
-      if (n >= 2 && n <= 9) {
+      if (n <= 5 && window.TK_FULL && window.TK_FULL[exam] && window.TK_FULL[exam][n - 1]) {
+        const paper = window.TK_FULL[exam][n - 1];
+        set.full = true;
+        set.useBase = false;
+        set.paper = null;
+        set.title = paper.title;
+        set.short = paper.short;
+        set.minutes = paper.minutes;
+      } else if (n >= 2 && n <= 9) {
         const built = paperFor(exam, bank[n - 2], n);
         set.paper = built;
         set.title = names[exam] + " · " + built.title;

@@ -79,7 +79,7 @@ label.f{display:grid;gap:6px;font-size:13px;font-weight:700}
 .topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,#fff 78%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid rgba(36,18,68,.08)}
 .topbar .wrap{display:flex;align-items:center;gap:18px;padding-block:10px;position:relative}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;min-width:0}
-.brand img{width:52px;height:52px;border-radius:50%;object-fit:cover;box-shadow:0 8px 18px rgba(36,18,68,.2);transition:transform .8s var(--ease)}
+.brand img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#fff;box-shadow:0 8px 18px rgba(36,18,68,.2);transition:transform .8s var(--ease)}
 .brand:hover img{transform:rotate(-12deg) scale(1.05)}
 .word b{display:block;font-family:var(--f-display);font-weight:800;font-size:13px;letter-spacing:.06em;line-height:1.15}
 .word small{display:block;margin-top:2px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
@@ -158,7 +158,7 @@ a.chip:hover{background:#fff;transform:translateY(-2px)}
 .hero-main .lede{margin-top:12px;font-size:17px;color:rgba(251,247,241,.82);max-width:48ch}
 .emblem-tile{align-items:center;justify-content:center;padding:14px}
 .emblem{position:relative;width:min(300px,100%);aspect-ratio:1;margin-inline:auto;will-change:translate}
-.emblem img{width:100%;height:100%;object-fit:cover;border-radius:50%;filter:drop-shadow(0 24px 40px rgba(42,18,72,.28));position:relative;z-index:1;animation:floaty 7s ease-in-out infinite}
+.emblem img{width:100%;height:100%;object-fit:cover;border-radius:50%;background:#fff;filter:drop-shadow(0 24px 40px rgba(42,18,72,.28));position:relative;z-index:1;animation:floaty 7s ease-in-out infinite}
 .ring{position:absolute;inset:5%;border-radius:50%;border:1.5px dashed rgba(198,161,90,.85);animation:spin 24s linear infinite}
 .flyer{position:absolute;top:0;left:0;width:34px;height:34px;z-index:2;offset-path:ellipse(46% 46% at 50% 50%);offset-rotate:auto;animation:fly 12s linear infinite;filter:drop-shadow(0 6px 8px rgba(140,104,32,.35))}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -414,7 +414,18 @@ table.di td:first-child{font-family:var(--f-body);font-weight:700}
 .palette span{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-family:var(--f-mono);font-size:12px;border:1px solid var(--line);background:#fff}
 .palette span.a{background:var(--accent);color:#fff;border-color:var(--accent)}
 .wc{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:8px}
-textarea.essay{min-height:340px;line-height:1.65;resize:vertical}
+textarea.essay{min-height:280px;line-height:1.65;resize:vertical}
+.flow{max-width:980px;margin:0 auto;padding:22px 18px 72px;display:grid;gap:14px}
+.flow h1{font-size:clamp(32px,5vw,52px);margin:0}
+.flowcard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}
+.flowsplit{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;align-items:start}
+.blankline{line-height:2}
+.blankline select,.blankline input{margin:0 4px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);font:inherit;background:#fff}
+.hlw{border:1px solid var(--line);background:#f4eef8;border-radius:8px;padding:4px 8px;margin:3px;cursor:pointer;font:inherit}
+.hlw.on{background:#241244;color:#fff;border-color:#241244}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.rec{border:0;background:#b42318;color:#fff;border-radius:999px;padding:10px 16px;font-weight:800;cursor:pointer}
+.flow .palette button{height:30px;font-family:var(--f-mono);font-size:12px;cursor:pointer}
 .evaluating{display:grid;place-items:center;gap:14px;padding:80px 16px;text-align:center}
 .spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--gold);animation:spin .9s linear infinite}
 .res-top{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;padding:24px}
@@ -478,7 +489,7 @@ body.desk .toast,body.no-join .toast{bottom:calc(20px + env(safe-area-inset-bott
   .packedit .pr.fields{grid-template-columns:1fr 1fr}
   .side .who,.side .logo{display:none}
   .main{padding:20px 16px 32px}
-  .tbody{grid-template-columns:1fr}
+  .tbody,.flowsplit{grid-template-columns:1fr}
   .passage{border-right:0;border-bottom:1px solid var(--line)}
   .res-top{grid-template-columns:1fr;justify-items:center;text-align:center}
   footer.site .wrap{grid-template-columns:1fr}
@@ -554,7 +565,9 @@ body.desk .toast,body.no-join .toast{bottom:calc(20px + env(safe-area-inset-bott
 
 <script src="/content.js"></script>
 <script src="/mocks.js"></script>
+<script src="/full.js"></script>
 <script src="/sets.js"></script>
+<script src="/player.js"></script>
 <script>
 const FOUNDER_LINKEDIN = "";
 const WHATSAPP = "";
@@ -684,9 +697,11 @@ function loadDesk(){
 }
 const LOCK=`<svg class="lock" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
 function viewSet(raw){
-  const meta=(S.meta||{})[raw.id]||{};
+  const meta=Object.assign({},(S.meta||{})[raw.id]||{});
+  if(meta.price===10) delete meta.price;
   const set=Object.assign({},raw,meta);
-  if(S.custom&&S.custom[raw.id])set.paper=S.custom[raw.id];
+  if(raw.full){set.full=true;set.title=raw.title;set.short=raw.short;set.minutes=raw.minutes;set.useBase=false}
+  else if(S.custom&&S.custom[raw.id]) set.paper=S.custom[raw.id];
   return set;
 }
 function setsOf(exam){
@@ -700,13 +715,18 @@ function findSet(id){
 }
 function paperOf(set){
   if(!set)return null;
+  if(set.full&&window.TK_FULL&&window.TK_FULL[set.exam]){
+    const full=window.TK_FULL[set.exam][set.n-1];
+    if(full)return full;
+  }
   if(set.paper)return set.paper;
   if(set.useBase)return MOCKS[set.exam]||null;
   return null;
 }
 function qCount(set){
   const p=paperOf(set);if(!p)return 0;
-  return p.sections.reduce((n,s)=>n+(s.kind==="mcq"&&s.questions?s.questions.length:0),0);
+  if(p.flow)return p.parts.reduce((n,part)=>n+(part.items?part.items.length:0),0);
+  return (p.sections||[]).reduce((n,s)=>n+(s.kind==="mcq"&&s.questions?s.questions.length:0),0);
 }
 function qLabel(n){return n?`${n} question${n===1?"":"s"}`:"No questions yet"}
 function isOpen(set){return set.access==="free"||(S.unlocked||[]).includes(set.id)||!!(S.bundles&&S.bundles[set.exam])}
@@ -803,12 +823,12 @@ function home(){
         <p class="lede">Our platform is built to fix the biggest flaw in foreign exam prep: paying for coaching and still having zero clarity on where you stand. From day one, we benchmark your exact level, map a clear route forward, and train you 1-on-1 or in small batches scheduled across global time zones with national and international specialists, until your mock test score shows you are ready.</p>
         <div class="row"><a class="btn" href="#programmes" data-nav>Choose an exam</a><a class="btn ghost light" href="/#mocks" data-nav>See mock tests</a></div>
       </div>
-      <div class="tile t-cream c4 r2 emblem-tile m-full"><div class="emblem" id="emblem"><div class="ring"></div><img src="/images/logo.jpg" alt="">${PLANE}</div></div>
+      <div class="tile t-cream c4 r2 emblem-tile m-full"><div class="emblem" id="emblem"><img src="/images/logo.jpg" alt="IELTS Mind Map Academy"></div></div>
       <div class="tile t-gold c4"><span class="kicker">Programmes</span><b class="big">8</b><p>Global tracks: IELTS, PTE, TOEFL, GMAT, GRE, Spoken and Business English, French and German. All under one roof.</p></div>
       <div class="tile t-lilac c4"><span class="kicker">Batch size</span><b class="tname">1-on-1 & micro-batches</b><p>Individual and capped small batches, so you never sit unseen with your mic muted.</p></div>
       <div class="tile t-ink c4"><span class="kicker">Since</span><b class="big" data-count="2022" data-from="1990">2022</b><p>Global exam prep with trusted study-abroad partners.</p></div>
       <div class="tile t-cream c4"><span class="kicker">Our approach</span><b class="tname">A clear score roadmap</b><p>Unfiltered level checks and crystal-clear score roadmaps. No fake band predictions.</p></div>
-      <a class="tile t-gold c4 m-full" href="/#mocks" data-nav><span class="kicker">Mocks</span><b class="big">5</b><p>Five free mock tests. Test your real level before spending a rupee. Paid sets stay visible and unlock whenever you are ready.</p><span class="go">→</span></a>
+      <a class="tile t-gold c4 m-full" href="/#mocks" data-nav><span class="kicker">Mocks</span><b class="big">5</b><p>Five full-length mock tests on every exam. Test your real level before spending a rupee. Extra sets stay visible and unlock whenever you are ready.</p><span class="go">→</span></a>
     </div></section>
 
     <div class="marquee" aria-hidden="true"><div class="track">${[...marquee,...marquee].map(m=>`<span>${m}</span>`).join("")}</div></div>
@@ -832,7 +852,7 @@ function home(){
     </section>
 
     <section class="wrap section" id="mocks">
-      <div class="sec-head"><div><span class="kicker">TestKaro mock desk</span><h2 data-split>Pay only for the mock tests you take.</h2></div><p>5 free mocks included on every exam. Need extra reps? Unlock more sets with zero subscriptions and zero expiry dates.</p></div>
+      <div class="sec-head"><div><span class="kicker">TestKaro mock desk</span><h2 data-split>Pay only for the mock tests you take.</h2></div><p>5 full-length mocks on every exam. Need extra reps? Unlock more sets with zero subscriptions and zero expiry dates.</p></div>
       <div class="bento">
         ${ORDER.map(k=>{const e=EXAMS[k],sets=setsOf(k),free=sets.filter(s=>s.access==="free").length,paid=sets.length-free;return `<a class="tile ${mockThemes[k]}" href="/${k}/mock-test" data-nav>
           <span class="kicker">${e.name}</span><b class="big">${free} free</b><p>${paid} paid sets visible, locked until unlock. Scored on the ${e.name} scale.</p>
@@ -866,7 +886,7 @@ function home(){
         <details class="card" open><summary>Is there a different mock for each exam?</summary><p>Yes. IELTS, PTE, TOEFL, GMAT and GRE each have their own mock page, paper, timing and score scale. Open the exam from the mock desk to see exactly what it contains.</p></details>
         <details class="card"><summary>Is the mock score my real score?</summary><p>No. It is a practice estimate from this site. Official scores come only from the exam body.</p></details>
         <details class="card"><summary>Can one pack be used for different exams?</summary><p>Yes. A credit is not tied to an exam. One credit unlocks one paid set on any exam.</p></details>
-        <details class="card"><summary>Are the tests free?</summary><p>Five mocks on every exam are free. Extra sets are ₹99 each, or in packs of 5 and 10. There is no subscription and no expiry. Spoken English and French and German are taught in class.</p></details>
+        <details class="card"><summary>Are the tests free?</summary><p>Five full-length mocks on every exam are free. Extra sets are ₹99 each, or in packs of 5 and 10. There is no subscription and no expiry. Spoken English and French and German are taught in class.</p></details>
         <details class="card"><summary>Do PTE Academic and PTE Core differ?</summary><p>On this desk they use the same question types and the same time frame. The full test is 2 hours 15 minutes, scored from 10 to 90.</p></details>
         <details class="card"><summary>How long after I pay?</summary><p>Each UPI payment is checked by hand, usually within a few hours. The set unlocks when the academy grants it from the admin panel.</p></details>
       </div>
@@ -952,10 +972,12 @@ function taskBoard(e){
   return `<div class="practice">${chips}${tables}</div>`;
 }
 function setCard(set){
-  const open=isOpen(set), n=qCount(set), mins=paperOf(set)?.minutes||set.minutes||MOCKS[set.exam].minutes;
-  const meta=`<span class="pill ${open&&set.access==="free"?"good":open?"acc":""}">${open?(set.access==="free"?"Free":"Unlocked"):"Locked"}</span><span class="mono">Mock ${String(set.n).padStart(2,"0")}</span><span>${qLabel(n)} · ${mins} min</span>`;
+  const open=isOpen(set), paper=paperOf(set), n=qCount(set), full=!!(paper&&paper.flow);
+  const mins=paper?.minutes||set.minutes||(MOCKS[set.exam]&&MOCKS[set.exam].minutes)||40;
+  const size=full?`Full test · ${n} tasks · ${mins} min`:n?`${qLabel(n)} · ${mins} min`:`${mins} min`;
+  const meta=`<span class="pill ${open&&set.access==="free"?"good":open?"acc":""}">${open?(set.access==="free"?"Free":"Unlocked"):"Locked"}</span><span class="mono">Mock ${String(set.n).padStart(2,"0")}</span><span>${size}</span>`;
   const act=open
-    ? (n?`<button class="btn sm" type="button" data-startset="${set.id}">Start</button>`:`<button class="btn sm ghost" type="button" disabled>Waiting for questions</button>`)
+    ? (n?`<button class="btn sm" type="button" data-startset="${set.id}">${full?"Start full test":"Start"}</button>`:`<button class="btn sm ghost" type="button" disabled>Waiting for questions</button>`)
     : `<button class="btn sm" type="button" data-unlock="${set.id}">${LOCK} Unlock · ${inr(set.price||window.TK_SET_PRICE||10)}</button>${S.credits>0?`<button class="btn sm ghost" type="button" data-usecredit="${set.id}">Use 1 credit</button>`:""}`;
   return `<article class="setcard ${open?"":"locked"}"><div class="setmain"><b>${esc(set.title)}</b><div class="setmeta">${meta}</div></div>${act}</article>`;
 }
@@ -970,24 +992,24 @@ function mockPage(k){
     ${switcher(k,"m")}
     <div class="bento">
       <header class="tile t-plum c8 r2"><span class="kicker">TestKaro · ${e.official}</span><h1 class="big" style="font-size:clamp(44px,6vw,80px)" data-split>${e.name} mock tests</h1>
-        <p class="lede-l">${k==="pte"?"PTE Academic and PTE Core use the same question types and the same 2 hour 15 minute paper.":e.length+" · "+e.lengthNote} ${free.length} free mocks are open. ${paid.length} paid mocks stay on this page until you unlock them.</p>
+        <p class="lede-l">${k==="pte"?"PTE Academic and PTE Core use the same question types and the same 2 hour 15 minute paper.":e.length+" · "+e.lengthNote} ${free.length} full-length mocks are open. ${paid.length} extra sets stay on this page until you unlock them.</p>
         <div class="row"><a class="btn" href="#practice">See question types</a><a class="btn ghost light" href="#sets">Browse the mocks</a></div></header>
       <div class="tile t-gold c4 r2 m-full"><span class="kicker">Scored as</span><b class="big huge">${e.scale}</b><p>${e.scaleUnit}. A practice estimate, not an official score.</p></div>
-      <div class="tile t-ink c6 r2"><span class="kicker">What a full set contains</span>
-        <div class="seclist">${m.sections.map(s=>`<div><b>${esc(s.label)}</b><span>${s.kind==="mcq"?`${s.questions.length} questions`:`${s.minWords}+ words`} · ${s.time}</span></div>`).join("")}</div>
-        <div class="timebar"><span>Mock 1</span><b>${m.minutes} min</b></div></div>
+      <div class="tile t-ink c6 r2"><span class="kicker">What a full mock contains</span>
+        <div class="seclist">${(window.TK_FULL&&TK_FULL[k]?TK_FULL[k][0].parts:e.sections).map(s=>Array.isArray(s)?`<div><b>${s[0]}</b><span>${s[1]}</span></div>`:`<div><b>${esc(s.label)}</b><span>${s.items.length} tasks · ${s.minutes} min</span></div>`).join("")}</div>
+        <div class="timebar"><span>Full mock</span><b>${window.TK_FULL&&TK_FULL[k]?TK_FULL[k][0].minutes:m.minutes} min</b></div></div>
       <div class="tile t-light c6 r2"><span class="kicker">The real ${e.official}</span><ul class="fmt">${e.sections.map(([n,d])=>`<li><b>${n}</b><span>${d}</span></li>`).join("")}</ul><p style="margin-top:auto;font-size:13px">${e.length} · ${e.lengthNote}</p></div>
       ${write}
-      <div class="tile t-lilac c12"><span class="kicker">How a set opens</span><ol class="steps4"><li><b>Choose</b><span>Free sets start immediately.</span></li><li><b>Unlock</b><span>A locked set stays visible. Pay for that set, or use a credit.</span></li><li><b>Sit</b><span>Answer the MCQs and write your response.</span></li><li><b>Result</b><span>MCQs are marked from the key. Writing is marked from what you typed.</span></li></ol></div>
+      <div class="tile t-lilac c12"><span class="kicker">How a full mock runs</span><ol class="steps4"><li><b>Start</b><span>The five free mocks are the full paper, with the exam timer.</span></li><li><b>Listen</b><span>Listening is read aloud by this device.</span></li><li><b>Speak</b><span>Speaking tasks use your microphone.</span></li><li><b>Result</b><span>Keyed answers are marked exactly. Writing is marked from what you typed. The score is a practice estimate.</span></li></ol></div>
       <div class="tile t-cream c12"><span class="kicker">Other exams</span><div class="row">${ORDER.filter(x=>x!==k).map(x=>`<a class="chip" href="/${x}/mock-test" data-nav>${EXAMS[x].name} sets →</a>`).join("")}</div></div>
     </div>
     <section class="setboard" id="sets">
       ${k==="pte"?`<div class="samebar"><span class="pill acc">PTE Academic</span><span class="pill acc">PTE Core</span><p>Same question types and the same time frame. The full test is 2 hours 15 minutes.</p></div>`:""}
-      <div id="practice"><header><span class="kicker">Practice by question type</span><h2>${k==="pte"?"The tasks in a full PTE paper.":"The tasks in a full "+e.name+" paper."}</h2></header>${taskBoard(e)}<p class="muted" style="font-size:14px">These are the question types and timings. The timed mocks you can start are listed underneath. A result on this desk is a practice estimate.</p></div>
-      <div class="setfilters" role="tablist">${[["all","All mocks"],["free","Free"],["paid","Paid"]].map(([id,label])=>`<button type="button" data-setfilter="${id}" class="${filter===id?"on":""}">${label}</button>`).join("")}</div>
-      ${showF?`<header><span class="kicker">Free</span><h2>Start any of these ${free.length}.</h2></header><div class="setlist">${free.map(setCard).join("")}</div>`:""}
-      ${showP?`<header><span class="kicker">Paid</span><h2>Locked until you unlock the set.</h2></header><div class="setlist">${paid.map(setCard).join("")}</div>
+      <div class="setfilters" role="tablist">${[["all","All mocks"],["free","Full mocks"],["paid","Extra sets"]].map(([id,label])=>`<button type="button" data-setfilter="${id}" class="${filter===id?"on":""}">${label}</button>`).join("")}</div>
+      ${showF?`<header><span class="kicker">Free · full length</span><h2>Start any of these ${free.length} full mocks.</h2></header><div class="setlist">${free.map(setCard).join("")}</div>`:""}
+      ${showP?`<header><span class="kicker">Extra practice</span><h2>Locked until you unlock the set.</h2></header><div class="setlist">${paid.map(setCard).join("")}</div>
       <div class="bundle"><div><span class="kicker" style="color:#f0d48a">Bundle</span><b style="font-family:var(--f-display);font-size:28px">${esc(bundle.label)}</b><p>Unlock all ${paid.length} paid ${e.name} sets for ${inr(bundle.price)}, the price of 6.</p></div><button class="btn" type="button" data-bundle="${k}" ${S.bundles&&S.bundles[k]?"disabled":""}>${S.bundles&&S.bundles[k]?"Bundle unlocked":`Unlock 8 · ${inr(bundle.price)}`}</button></div>`:""}
+      <div id="practice"><header><span class="kicker">Format</span><h2>Question types inside the full paper.</h2></header>${taskBoard(e)}<p class="muted" style="font-size:14px">This table is the format. The five free mocks above are the full timed tests.</p></div>
     </section>
     <p class="fine-note">${e.body}</p>
   </div></article>${footer()}`;
@@ -1138,9 +1160,11 @@ let paperReq=0;
 function savedPaper(exam){return JSON.parse(JSON.stringify(MOCKS[exam]))}
 function beginPaper(mock,fresh){
   const T=S.test;if(!T)return;
-  T.mock=mock;if(mock.title&&!T.name)T.name=mock.title;T.left=(mock.minutes||40)*60;T.phase="taking";T.fresh=fresh;
+  T.mock=mock;if(mock.title)T.name=mock.title;T.left=(mock.minutes||40)*60;T.phase=mock.flow?"intro":"taking";T.fresh=fresh;
+  T.ans={};T.essay={};
   render();window.scrollTo(0,0);
-  clearInterval(timerInt);
+  clearInterval(timerInt);timerInt=null;
+  if(mock.flow)return;
   timerInt=setInterval(()=>{if(!S.test||S.test.phase!=="taking")return;S.test.left--;const el=$("#timer");if(el){el.textContent=fmt(S.test.left);el.classList.toggle("low",S.test.left<300)}if(S.test.left<=0)submitTest()},1000);
   toast(fresh?`${T.name} ready · new questions, then you write`:`${T.name} started`);
 }
@@ -1175,7 +1199,7 @@ function startSet(setId){
   const set=findSet(setId);if(!set)return;
   if(!isOpen(set)){openUnlock(set.id);return}
   const ready=paperOf(set);
-  if(ready&&ready.sections&&qCount(set)){
+  if(ready&&qCount(set)&&(ready.flow||ready.sections)){
     S.test={setId:set.id,exam:set.exam,mock:null,name:set.title,tab:0,swap:true,ans:{},essay:{},left:0,phase:"taking",fresh:false};
     S.view="test";
     beginPaper(JSON.parse(JSON.stringify(ready)),false);
@@ -1199,6 +1223,7 @@ function startSet(setId){
 function answered(T,si){const s=T.mock.sections[si];return s.kind==="mcq"?s.questions.filter((q,qi)=>T.ans[si+":"+qi]!=null).length:0}
 function testRoom(){
   const T=S.test;
+  if(T.mock&&T.mock.flow) return flowRoom();
   if(T.phase==="draw") return `<div class="troom"><div class="evaluating"><div class="spin"></div><h2>Writing your ${EXAMS[T.exam].name} MCQs</h2><p class="muted">A new passage and question set is being prepared. You will write your answer in the test.</p></div></div>`;
   if(T.phase==="eval") return `<div class="troom"><div class="evaluating"><div class="spin"></div><h2>Marking your ${EXAMS[T.exam].name} mock</h2><p class="muted">Checking the MCQs and marking what you wrote…</p></div></div>`;
   if(T.phase==="done") return results();
@@ -1253,7 +1278,8 @@ const SCORE={
       parts:[{label:`Verbal · ${v.c}/${v.n}`,value:vs,frac:(vs-130)/40},{label:`Quant · ${q.c}/${q.n}`,value:qs,frac:(qs-130)/40},{label:`Analytical Writing · ${a.w} words`,value:aw.toFixed(1),frac:aw/6}],essay:a}}
 };
 async function markWriting(T){
-  const tasks=T.mock.sections.map((s,si)=>s.kind==="essay"?{index:si,label:s.label,prompt:s.prompt,text:T.essay[si]||"",minWords:s.minWords}:null).filter(Boolean);
+  const packed=T.mock.flow?flowWriteTasks(T):null;
+  const tasks=packed?packed.map(t=>({index:t.index,label:t.label,prompt:t.prompt,text:t.text,minWords:t.minWords})):T.mock.sections.map((s,si)=>s.kind==="essay"?{index:si,label:s.label,prompt:s.prompt,text:T.essay[si]||"",minWords:s.minWords}:null).filter(Boolean);
   if(!tasks.length||tasks.every(t=>!String(t.text).trim()))return null;
   const ctrl=new AbortController();
   const stop=setTimeout(()=>ctrl.abort(),28000);
@@ -1263,17 +1289,20 @@ async function markWriting(T){
     const data=await r.json();
     const map={};
     (data.sections||[]).forEach(s=>{if(s&&Number.isInteger(s.index))map[s.index]={quality:s.quality,notes:s.notes}});
+    if(packed){const keyed={};packed.forEach(t=>{if(map[t.index])keyed[t.key]=map[t.index]});return keyed}
     return map;
   }catch(e){return null}
   finally{clearTimeout(stop)}
 }
 function submitTest(){
-  const T=S.test;if(!T||T.phase!=="taking"||!T.mock)return;const ta=$("#essay");if(ta)T.essay[T.tab]=ta.value;
+  const T=S.test;if(!T||T.phase!=="taking"||!T.mock)return;
+  if(T.mock.flow){captureFlow();stopFlowMedia()}
+  const ta=$("#essay");if(ta&&!T.mock.flow)T.essay[T.tab]=ta.value;
   clearInterval(timerInt);timerInt=null;T.phase="eval";render();window.scrollTo(0,0);
   markWriting(T).then(ai=>{
     if(!S.test||S.test!==T||T.phase!=="eval")return;
     T.ai=ai;
-    T.result=SCORE[T.exam](T);T.phase="done";
+    T.result=T.mock.flow?flowScore(T):SCORE[T.exam](T);T.phase="done";
     if(!T.preview)S.attempts.push({exam:T.exam,name:T.name,date:"Today",score:T.result.score,label:T.result.label,setId:T.setId||""});
     saveDesk();
     if(S.view==="test"){render();window.scrollTo(0,0)}
@@ -1286,20 +1315,23 @@ function essayNotes(w){
   const n=[];
   n.push(w.w<w.min?["bad",`${w.w} words. The task asks for at least ${w.min}.`]:["good",`${w.w} words, above the ${w.min}-word minimum.`]);
   if(w.max&&w.w>w.max)n.push(["warn",`Over the ${w.max}-word limit.`]);
-  n.push(w.p>=3?["good",`${w.p} paragraphs, so the structure is easy to follow.`]:["warn","Split the answer into clear paragraphs."]);
-  n.push(w.link?["good","Linking words guide the reader between ideas."]:["warn","Add linking words such as \"however\" or \"for example\"."]);
+  if(!(w.max&&w.max<=120)){
+    n.push(w.p>=3?["good",`${w.p} paragraphs, so the structure is easy to follow.`]:["warn","Split the answer into clear paragraphs."]);
+    n.push(w.link?["good","Linking words guide the reader between ideas."]:["warn","Add linking words such as \"however\" or \"for example\"."]);
+  }
   return n;
 }
 function results(){
   const T=S.test,R=T.result,e=EXAMS[T.exam],m=T.mock;
-  const review=m.sections.map((s,si)=>s.kind!=="mcq"?"":`<h4>${esc(s.label)}</h4>${s.questions.map((q,qi)=>{const a=T.ans[si+":"+qi],ok=a===q.a;return `<div><span class="pill ${ok?"good":"bad"}">${ok?"✓":"✗"} Q${qi+1}</span><span style="min-width:0;white-space:normal">${esc(q.o[q.a])}${!ok&&a!=null?` <span class="muted">(you chose: ${esc(q.o[a])})</span>`:""}${a==null?' <span class="muted">(not answered)</span>':""}</span></div>`}).join("")}`).join("");
+  const review=R.review!=null?R.review:m.sections.map((s,si)=>s.kind!=="mcq"?"":`<h4>${esc(s.label)}</h4>${s.questions.map((q,qi)=>{const a=T.ans[si+":"+qi],ok=a===q.a;return `<div><span class="pill ${ok?"good":"bad"}">${ok?"✓":"✗"} Q${qi+1}</span><span style="min-width:0;white-space:normal">${esc(q.o[q.a])}${!ok&&a!=null?` <span class="muted">(you chose: ${esc(q.o[a])})</span>`:""}${a==null?' <span class="muted">(not answered)</span>':""}</span></div>`}).join("")}`).join("");
+  const notes=(R.essays&&R.essays.length?R.essays:[R.essay]).filter(Boolean);
   return `<div class="wrap" style="padding-block:28px 48px;display:grid;gap:18px">
     <div class="head" style="margin:0"><div><span class="kicker">${e.name} practice result</span><h1 style="font-size:28px;margin-top:6px">${esc(T.name)}</h1></div><div class="row">${T.preview?`<button class="btn" type="button" data-endpreview>Back to admin</button>`:`<a class="btn ghost" href="/${T.exam}/mock-test" data-nav>${e.name} mock page</a><button class="btn" type="button" data-go="student">Dashboard</button>`}</div></div>
-    <div class="card res-top">${ring(R.head)}<div style="display:grid;gap:14px;min-width:0;width:100%"><div><b style="font-size:18px">Estimated ${R.head.text} · ${R.head.sub}</b><p class="muted" style="font-size:14px">Practice estimate from this desk. Official ${e.name} scores come only from the exam body.</p></div>
+    <div class="card res-top">${ring(R.head)}<div style="display:grid;gap:14px;min-width:0;width:100%"><div><b style="font-size:18px">Estimated ${R.head.text} · ${R.head.sub}</b><p class="muted" style="font-size:14px">Practice estimate from this desk. Official ${e.name} scores come only from the exam body. ${esc(R.speakNote||"")}</p></div>
       <div class="sec-grid">${R.parts.map(p=>`<div class="sec"><span>${p.label}</span><b>${p.value}</b><div class="meter"><i style="width:${Math.max(0,Math.min(1,p.frac))*100}%"></i></div></div>`).join("")}</div></div></div>
     <div class="grid2">
-      ${R.essay?`<div class="card panel"><h3>Writing notes <span class="pill acc">Estimate</span></h3><div class="fb">${essayNotes(R.essay).map(f=>`<div><span class="dot" style="background:var(--${f[0]==="warn"?"band":f[0]})"></span><span>${f[1]}</span></div>`).join("")}</div></div>`:""}
-      <div class="card panel" ${R.essay?"":'style="grid-column:1/-1"'}><h3>Answers</h3><div class="review">${review}</div></div>
+      ${notes.length?`<div class="card panel"><h3>Writing notes <span class="pill acc">Estimate</span></h3>${notes.map(w=>`<p style="margin:8px 0 4px"><b>${esc(w.label||"Writing")}</b></p><div class="fb">${essayNotes(w).map(f=>`<div><span class="dot" style="background:var(--${f[0]==="warn"?"band":f[0]})"></span><span>${f[1]}</span></div>`).join("")}</div>`).join("")}</div>`:""}
+      <div class="card panel" ${notes.length?"":'style="grid-column:1/-1"'}><h3>Answers</h3><div class="review">${review}</div></div>
     </div></div>`;
 }
 
@@ -1316,7 +1348,8 @@ function qFields(i, item){
 }
 function editorBlock(set){
   const paper=paperOf(set);
-  const mcq=paper&&paper.sections.find(s=>s.kind==="mcq");
+  if(paper&&paper.flow) return `<div class="card panel" style="margin-top:10px"><b>${esc(set.title)}</b><p class="muted">This is a full-length paper: ${qCount(set)} tasks, ${paper.minutes} minutes. The short editor does not replace it.</p></div>`;
+  const mcq=paper&&paper.sections&&paper.sections.find(s=>s.kind==="mcq");
   const ess=paper&&paper.sections.find(s=>s.kind==="essay");
   const qs=(mcq&&mcq.questions&&mcq.questions.length?mcq.questions:[{t:"",o:["","","",""],a:0}]);
   const passage=(mcq&&mcq.passage&&mcq.passage.paras||[]).join("\n\n");
@@ -1484,6 +1517,7 @@ function admin(){
 
 /* ---------- render + motion ---------- */
 function render(){
+  if(S.view!=="test"&&typeof stopFlowMedia==="function") stopFlowMedia();
   const a=$("#app"),v=S.view;
   const titles={home:"IELTS Mind Map Academy",stories:"Testimonials",founder:"Founder",student:"Student desk",admin:"Admin",test:"Mock test",spoken:"Spoken English",langs:"French & German"};
   const label=v==="mock"?`${EXAMS[S.exam].name} mock test`:EXAMS[v]?.name||titles[v]||"IELTS Mind Map Academy";
@@ -1552,7 +1586,7 @@ function focusHash(){
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{
   if(e.target.id==="library"){e.target.hidden=true;return}
-  const t=e.target.closest("a[data-nav],[data-menu],[data-filter],[data-go],[data-buy],[data-buylink],[data-buystep],[data-close],[data-scrim],[data-sub],[data-start],[data-startexam],[data-startset],[data-unlock],[data-usecredit],[data-bundle],[data-setfilter],[data-skill],[data-tab],[data-submit],[data-model],[data-grant],[data-reject],[data-savepacks],[data-library],[data-lib-close],[data-top],[data-join-close],[data-editset],[data-editexam],[data-addset],[data-addmcq],[data-delq],[data-saveset],[data-closeedit],[data-downloadsets],[data-manage],[data-previewset],[data-delset],[data-endpreview]");
+  const t=e.target.closest("a[data-nav],[data-menu],[data-filter],[data-go],[data-buy],[data-buylink],[data-buystep],[data-close],[data-scrim],[data-sub],[data-start],[data-startexam],[data-startset],[data-unlock],[data-usecredit],[data-bundle],[data-setfilter],[data-skill],[data-tab],[data-submit],[data-model],[data-grant],[data-reject],[data-savepacks],[data-library],[data-lib-close],[data-top],[data-join-close],[data-editset],[data-editexam],[data-addset],[data-addmcq],[data-delq],[data-saveset],[data-closeedit],[data-downloadsets],[data-manage],[data-previewset],[data-delset],[data-endpreview],[data-beginflow],[data-nextitem],[data-previtem],[data-jump],[data-replay],[data-showtext],[data-mic],[data-move],[data-hl],[data-navleave]");
   if(!t)return;
   if(t.matches("a[data-nav]")){
     const url=new URL(t.getAttribute("href"),location.href);
@@ -1612,6 +1646,16 @@ document.addEventListener("click",e=>{
     const blob=new Blob([JSON.stringify(baked,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="testkaro-sets.json";a.click();toast("Downloaded testkaro-sets.json. This browser already has your edits.");return}
   if(t.dataset.tab){const ta=$("#essay");if(ta)S.test.essay[S.test.tab]=ta.value;S.test.tab=+t.dataset.tab;S.test.swap=true;render();window.scrollTo(0,0);return}
   if(t.hasAttribute("data-model")){S.test.essay[S.test.tab]=S.test.mock.sections[S.test.tab].sample||"";render();return}
+  if(t.hasAttribute("data-beginflow")){beginFlow();return}
+  if(t.hasAttribute("data-nextitem")){nextItem();return}
+  if(t.hasAttribute("data-previtem")){prevItem();return}
+  if(t.dataset.jump!=null){jumpItem(+t.dataset.jump);return}
+  if(t.hasAttribute("data-replay")){replayAudio();return}
+  if(t.hasAttribute("data-showtext")){revealText();return}
+  if(t.dataset.mic){toggleMic(t.dataset.mic);return}
+  if(t.dataset.move){const bits=t.dataset.move.split("|");moveOrder(bits[0],+bits[1],+bits[2]);return}
+  if(t.dataset.hl){const bits=t.dataset.hl.split("|");toggleSet(bits[0],+bits[1]);return}
+  if(t.dataset.navleave){stopFlowMedia();clearInterval(timerInt);timerInt=null;S.test=null;history.pushState({},"","/"+t.dataset.navleave+"/mock-test");applyRoute();render();return}
   if(t.hasAttribute("data-submit")){submitTest();return}
   if(t.dataset.grant){const i=S.pending.findIndex(p=>p.id==t.dataset.grant),p=S.pending[i];if(!p)return;S.pending.splice(i,1);
     S.granted.unshift({...p,at:"Just now"});const bits=payBits(p);S.lastEmail={to:p.email,price:bits.price,tests:bits.tests,utr:p.utr,label:bits.label};
@@ -1625,11 +1669,17 @@ document.addEventListener("click",e=>{
   if(t.hasAttribute("data-savepacks")){document.querySelectorAll("[data-pf]").forEach(inp=>{const[id,f]=inp.dataset.pf.split(":");const p=pk(id);if(!p)return;p[f]=f==="name"?inp.value:Math.max(1,+inp.value||1)});saveDesk();toast("Prices saved on this browser. The packs on the site use these prices.");return}
 });
 document.addEventListener("change",e=>{
+  if(e.target.dataset.mkey){toggleSet(e.target.dataset.mkey,+e.target.dataset.multi,e.target.dataset.cap?+e.target.dataset.cap:0);return}
+  if(e.target.dataset.fkey!=null&&e.target.dataset.oi!=null){S.test.ans[e.target.dataset.fkey]=+e.target.dataset.oi;render();return}
+  if(e.target.dataset.bkey!=null){S.test.ans[e.target.dataset.bkey+":b:"+e.target.dataset.bi]=+e.target.value;return}
   const a=e.target.dataset.ans;if(a){const[si,qi,oi]=a.split(":").map(Number);S.test.ans[si+":"+qi]=oi;render();return}
   if(e.target.id==="qrfile"&&e.target.files[0]){const r=new FileReader();r.onload=()=>{S.qrImg=r.result;saveDesk();render();toast("QR updated. Students now see this code at checkout.")};r.readAsDataURL(e.target.files[0]);return}
   if(e.target.id==="setfile"&&e.target.files[0]){const file=e.target.files[0],r=new FileReader();r.onload=()=>{try{const n=importSets(String(r.result||""));if(!saveDesk()){toast("That file was read, but this browser could not store it");return}render();toast(n+(n===1?" set":" sets")+" loaded into this browser")}catch(err){toast("That file is not a sets list")}};r.readAsText(file);e.target.value=""}
 });
-document.addEventListener("input",e=>{if(e.target.id==="essay"){S.test.essay[S.test.tab]=e.target.value;const w=$("#wc");if(w)w.textContent=words(e.target.value)+" words"}});
+document.addEventListener("input",e=>{
+  if(e.target.dataset.write){S.test.essay[e.target.dataset.write]=e.target.value;const w=document.querySelector(`[data-wc="${CSS.escape(e.target.dataset.write)}"]`);if(w)w.textContent=words(e.target.value)+" words";return}
+  if(e.target.id==="essay"){S.test.essay[S.test.tab]=e.target.value;const w=$("#wc");if(w)w.textContent=words(e.target.value)+" words"}
+});
 document.addEventListener("submit",e=>{
   if(e.target.hasAttribute("data-editor")){e.preventDefault();return}
   const id=e.target.id;if(!["payform","addtest","contactform"].includes(id))return;e.preventDefault();

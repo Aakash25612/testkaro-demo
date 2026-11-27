@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#2A1248">
 <meta name="description" content="IELTS Mind Map Academy on TestKaro. IELTS, PTE, TOEFL, GMAT, GRE and Spoken English, with a separate timed mock test for each exam.">
 <title>IELTS Mind Map Academy · TestKaro</title>
-<link rel="icon" href="/images/logo.jpg">
+<link rel="icon" href="/images/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Great+Vibes&family=Manrope:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap">
@@ -158,7 +158,7 @@ a.chip:hover{background:#fff;transform:translateY(-2px)}
 .hero-main .lede{margin-top:12px;font-size:17px;color:rgba(251,247,241,.82);max-width:48ch}
 .emblem-tile{align-items:center;justify-content:center;padding:18px;overflow:visible}
 .emblem{position:relative;width:min(360px,100%);margin-inline:auto;will-change:translate}
-.emblem img{width:100%;height:auto;object-fit:contain;background:transparent;display:block;filter:drop-shadow(0 18px 28px rgba(42,18,72,.22));position:relative;z-index:1;animation:floaty 7s ease-in-out infinite}
+.emblem img{width:100%;height:auto;object-fit:contain;background:transparent;display:block;position:relative;z-index:1;animation:floaty 7s ease-in-out infinite}
 .ring{position:absolute;inset:5%;border-radius:50%;border:1.5px dashed rgba(198,161,90,.85);animation:spin 24s linear infinite}
 .flyer{position:absolute;top:0;left:0;width:34px;height:34px;z-index:2;offset-path:ellipse(46% 46% at 50% 50%);offset-rotate:auto;animation:fly 12s linear infinite;filter:drop-shadow(0 6px 8px rgba(140,104,32,.35))}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -539,7 +539,7 @@ body.desk .toast,body.no-join .toast{bottom:calc(20px + env(safe-area-inset-bott
 </head>
 <body>
 <div id="progress" aria-hidden="true"></div>
-<div id="curtain" class="boot" aria-hidden="true"><img src="/images/logo.jpg" alt=""><span>IELTS Mind Map Academy</span></div>
+<div id="curtain" class="boot" aria-hidden="true"><img src="/images/logo.png" alt=""><span>IELTS Mind Map Academy</span></div>
 <div id="app"></div>
 <div id="modal"></div>
 <div id="toast" class="toast" hidden></div>
@@ -584,7 +584,7 @@ const SLOTS = TC.showSlots !== false;
 const MOCKS = window.TK_MOCKS || {};
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const paras = t => esc(t).split(/\n\s*\n/).map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
-const LOGO = `<img src="/images/logo.jpg" alt="" width="36" height="36">`;
+const LOGO = `<img src="/images/logo.png" alt="" width="36" height="36">`;
 const PLANE = `<svg class="flyer" viewBox="0 0 64 64" aria-hidden="true"><path fill="#F3DC8A" d="M6 34 L40 26 L58 14 L50 22 L60 30 L44 34 L34 54 L26 50 L32 36 L16 42 L10 52 L6 48 L12 36 Z"/><path fill="#8C6820" d="M20 32l8 3-3 2z" opacity=".55"/></svg>`;
 const ICON = {
   listen: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
@@ -789,7 +789,7 @@ function toast(msg){const t=$("#toast");t.innerHTML=msg;t.hidden=false;clearTime
 function chrome(active){
   const links=[["IELTS","/ielts","ielts"],["PTE","/pte","pte"],["TOEFL","/toefl","toefl"],["GMAT","/gmat","gmat"],["GRE","/gre","gre"],["Spoken","/spoken-english","spoken"],["Languages","/languages","langs"],["Founder","/founder","founder"],["Testimonials","/testimonials","stories"]];
   return `<header class="topbar"><div class="wrap">
-    <a class="brand" href="/" data-nav><img src="/images/logo.jpg" alt="" width="56" height="56"><span class="word"><b>IELTS MIND MAP <span class="gold">ACADEMY</span></b><small>TestKaro</small></span></a>
+    <a class="brand" href="/" data-nav><img src="/images/logo.png" alt="" width="56" height="56"><span class="word"><b>IELTS MIND MAP <span class="gold">ACADEMY</span></b><small>TestKaro</small></span></a>
     <nav class="links" aria-label="Programmes">${links.map(([l,h,k])=>`<a href="${h}" data-nav ${active===k?'aria-current="page"':""}>${l}</a>`).join("")}<a class="only-menu" href="/student" data-nav>Student desk</a><a class="only-menu" href="/admin" data-nav>Admin panel</a></nav>
     <div class="act"><button class="btn ghost sm" type="button" data-go="student">Student</button><a class="btn ghost sm" href="/admin" data-nav>Admin</a><a class="btn sm" href="/#mocks" data-nav>Mock tests</a></div>
     <button class="menu" type="button" data-menu aria-expanded="false" aria-label="Open menu"><span></span><span></span><span></span></button>
@@ -831,7 +831,7 @@ function home(){
         <p class="lede">Our platform is built to fix the biggest flaw in foreign exam prep: paying for coaching and still having zero clarity on where you stand. From day one, we benchmark your exact level, map a clear route forward, and train you 1-on-1 or in small batches scheduled across global time zones with national and international specialists, until your mock test score shows you are ready.</p>
         <div class="row"><a class="btn" href="#programmes" data-nav>Choose an exam</a><a class="btn ghost light" href="/#mocks" data-nav>See mock tests</a></div>
       </div>
-      <div class="tile t-cream c4 r2 emblem-tile m-full"><div class="emblem" id="emblem"><img src="/images/logo.jpg" alt="IELTS Mind Map Academy"></div></div>
+      <div class="tile t-cream c4 r2 emblem-tile m-full"><div class="emblem" id="emblem"><img src="/images/logo.png" alt="IELTS Mind Map Academy"></div></div>
       <div class="tile t-gold c4"><span class="kicker">Programmes</span><b class="big">8</b><p>Global tracks: IELTS, PTE, TOEFL, GMAT, GRE, Spoken and Business English, French and German. All under one roof.</p></div>
       <div class="tile t-lilac c4"><span class="kicker">Batch size</span><b class="tname">1-on-1 & micro-batches</b><p>Individual and capped small batches, so you never sit unseen with your mic muted.</p></div>
       <div class="tile t-ink c4"><span class="kicker">Since</span><b class="big" data-count="2022" data-from="1990">2022</b><p>Global exam prep with trusted study-abroad partners.</p></div>

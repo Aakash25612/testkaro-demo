@@ -165,6 +165,26 @@ async function complete(key, temperature, system, user) {
   }
 }
 
+async function transcribe(key, audioB64, mime) {
+  const buf = Buffer.from(audioB64, "base64");
+  if (!buf.length || buf.length > 1500000) return "";
+  const boundary = "tkboundary" + Date.now();
+  const head = Buffer.from(
+    "--" + boundary + "\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-1\r\n" +
+    "--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"answer.webm\"\r\nContent-Type: " + (mime.split(";")[0] || "audio/webm") + "\r\n\r\n"
+  );
+  const tail = Buffer.from("\r\n--" + boundary + "--\r\n");
+  const base = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "");
+  const upstream = await fetch(base + "/audio/transcriptions", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + key, "Content-Type": "multipart/form-data; boundary=" + boundary },
+    body: Buffer.concat([head, buf, tail])
+  });
+  const body = await upstream.json().catch(() => null);
+  if (!upstream.ok) return "";
+  return clean(body && body.text, 2000);
+}
+
 async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method === "GET") {
@@ -222,6 +242,42 @@ async function handler(req, res) {
       res.statusCode = 200;
       res.setHeader("Content-Type", "application/json");
       res.end(JSON.stringify(paper));
+      return;
+    }
+    if (payload.action === "speak") {
+      const task = clean(payload.task, 80);
+      const prompt = cleanBlock(payload.prompt, 1200);
+      const expect = clean(payload.expect, 300);
+      const audio = typeof payload.audio === "string" ? payload.audio.replace(/\s/g, "") : "";
+      const mime = clean(payload.mime, 60) || "audio/webm";
+      if (!task || !audio || audio.length > 2100000) {
+        res.statusCode = 400;
+        res.end(JSON.stringify({ error: "audio" }));
+        return;
+      }
+      const transcript = await transcribe(key, audio, mime);
+      if (!transcript) {
+        res.statusCode = 200;
+        res.setHeader("Content-Type", "application/json");
+        res.end(JSON.stringify({ quality: 0, transcript: "", notes: [{ level: "bad", text: "No speech was heard in the recording." }] }));
+        return;
+      }
+      const raw = await complete(
+        key, 0.2,
+        "You score one practice speaking answer from a transcript. You cannot hear pronunciation, only the words. Return only JSON: {\"quality\":0.0,\"notes\":[{\"level\":\"good\",\"text\":\"\"}]}. quality is 0 to 1. For Read Aloud, score how completely the transcript matches the source text. For other tasks, score whether the words answer the prompt. notes has 2 short items. level is good, warn, or bad. Do not claim an official score.",
+        JSON.stringify({ exam: clean(payload.exam, 20), task, prompt, expect, transcript: clean(transcript, 2000) })
+      );
+      let quality = Number(raw && raw.quality);
+      if (!Number.isFinite(quality)) quality = 0;
+      quality = Math.max(0, Math.min(1, quality));
+      const notes = (raw && Array.isArray(raw.notes) ? raw.notes : []).slice(0, 3).map(n => {
+        const level = ["good", "warn", "bad"].includes(n.level) ? n.level : "warn";
+        const text = clean(n.text, 180);
+        return text ? { level, text } : null;
+      }).filter(Boolean);
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ quality, transcript: clean(transcript, 400), notes }));
       return;
     }
     if (payload.action === "mark") {

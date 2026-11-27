@@ -371,7 +371,7 @@ function ptePaper(n) {
   for (let k = 0; k < 2; k++) speaking.push({ kind: "speak", task: "Respond to a Situation", prep: 10, seconds: 40, text: SITUATIONS[i * 2 + k], hint: "Say what you would say. You have 40 seconds." });
   for (let k = 0; k < 5; k++) {
     const row = SHORTQ[i * 5 + k];
-    speaking.push({ kind: "listen-type", task: "Answer Short Question", seconds: 20, audio: row[0], answers: row[1], hint: "Listen, say the answer, then type it." });
+    speaking.push({ kind: "listen-speak", task: "Answer Short Question", seconds: 20, audio: row[0], answers: row[1], hint: "Listen, then say the answer. You can also type it in the box." });
   }
   const sw = SWT[i];
   const em = EMAILS[i];
@@ -441,7 +441,7 @@ const CENTRES = [
   { place: "Cedar Community Kitchen", event: "bread workshop", day: "Thursday", tutor: "Helen Ortiz", time: "11 am", end: "2 pm", room: "Kitchen A", fee: "500 rupees", name: "Kabir Menon", phone: "9822 019 334", bring: "a container" }
 ];
 function listenForm(c) {
-  const audio = `Good morning, ${c.place}. I would like to book the ${c.event}. The ${c.event} is on ${c.day}, with ${c.tutor}, from ${c.time} to ${c.end}. It is in ${c.room}. The fee is ${c.fee}. Can I take your name? ${c.name}. And a phone number? ${c.phone}. Please bring ${c.bring}. You can pay on the day.`;
+  const audio = `Receptionist: Good morning, ${c.place}, how can I help? Caller: I would like to book the ${c.event}. Receptionist: The ${c.event} is on ${c.day}, with ${c.tutor}. It runs from ${c.time} to ${c.end}, in ${c.room}. The fee is ${c.fee}. Caller: My name is ${c.name}. My phone number is ${c.phone}. Receptionist: Please bring ${c.bring}. You can pay on the day.`;
   const qs = [
     ["type", "What is the name of the centre?", [c.place]],
     ["type", "Which event does the caller book?", [c.event]],
@@ -491,6 +491,44 @@ const LECTURES = [
 function listenLecture(lec) {
   const audio = lec.title + ". " + lec.lines.map(l => l[0] + " " + l[1] + ".").join(" ");
   return lec.lines.map(l => ({ kind: "type", task: "Listening notes", group: "L4", audio, q: l[0] + "?", answers: [l[1], l[1].replace(/^the /, "")] }));
+}
+function formSheet(c) {
+  const built = listenForm(c);
+  return {
+    kind: "sheet", task: "Listening Part 1", audio: built.audio,
+    hint: "You will hear a conversation. Type one answer in each box. One or two words, or a number.",
+    questions: built.items.map(it => ({ prompt: it.q.replace(/\?$/, ""), answers: it.answers }))
+  };
+}
+function talkSheet(t) {
+  const built = listenTalk(t);
+  return {
+    kind: "sheet", task: "Listening Part 2", audio: built.audio,
+    hint: "You will hear a talk. Complete the notes. Write no more than three words and/or a number in each box.",
+    questions: t.facts.map(f => ({ prompt: f[0], answers: [f[1], f[1].replace(/^the /, "")] }))
+  };
+}
+function discussSheet(d) {
+  return {
+    kind: "sheet", task: "Listening Part 3", audio: d.audio,
+    hint: "You will hear a discussion. Type a short answer in each box.",
+    questions: d.qs.map(row => ({ prompt: row[0].replace(/\?$/, ""), answers: [row[1]] }))
+  };
+}
+function lectureSheet(lec) {
+  const audio = "Today's lecture is about " + lec.title + ". " + lec.lines.map(l => l[0] + " " + l[1] + ".").join(" ");
+  return {
+    kind: "sheet", task: "Listening Part 4", audio,
+    hint: "You will hear a lecture. Complete the notes. Write no more than three words and/or a number in each box.",
+    questions: lec.lines.map(l => ({ prompt: l[0], answers: [l[1], l[1].replace(/^the /, "")] }))
+  };
+}
+function ieltsListening(n) {
+  const c = CENTRES[n - 1];
+  const parts = [formSheet(c), talkSheet(TALKS[n - 1]), discussSheet(DISCUSS[n - 1]), lectureSheet(LECTURES[n - 1])];
+  const count = parts.reduce((n, it) => n + it.questions.length, 0);
+  if (count !== 40) throw new Error("IELTS listening questions " + count);
+  return parts;
 }
 
 function ieltsReading(n) {
@@ -550,12 +588,7 @@ function ieltsReading(n) {
 
 function ieltsPaper(n) {
   const c = CENTRES[n - 1];
-  const form = listenForm(c);
-  const talk = listenTalk(TALKS[n - 1]);
-  const disc = listenDiscuss(DISCUSS[n - 1]);
-  const notes = listenLecture(LECTURES[n - 1]);
-  const listening = form.items.concat(talk.items).concat(disc).concat(notes);
-  if (listening.length !== 40) throw new Error("L " + listening.length);
+  const listening = ieltsListening(n);
   const reading = ieltsReading(n);
   const chart = CHARTS[n - 1];
   const writing = [
@@ -585,12 +618,127 @@ function ieltsPaper(n) {
     short: "Full length · Listening, Reading, Writing, Speaking",
     minutes: 165,
     flow: true,
-    note: "A full Academic practice test: Listening about 30 minutes, Reading 60, Writing 60, Speaking about 14. Listening is read aloud by this device. Speaking uses your microphone. The band is a practice estimate, not an official IELTS result.",
+    note: "A full Academic practice test: Listening about 30 minutes, Reading 60, Writing 60, Speaking about 14. Each listening part is one recording and an answer sheet. Speaking uses your microphone. The band is a practice estimate, not an official IELTS result.",
     parts: [
-      { id: "listening", label: "Listening", minutes: 32, intro: "Four sections, 40 questions. Answers are marked from the recording.", items: listening },
+      { id: "listening", label: "Listening", minutes: 32, intro: "Four parts, 40 questions. Play the recording, then type an answer in every box.", items: listening },
       { id: "reading", label: "Reading", minutes: 60, intro: "Three passages, 40 questions. The passage stays beside each question.", items: reading },
       { id: "writing", label: "Writing", minutes: 60, intro: "Task 1 then Task 2. Each task has its own timer inside the 60 minutes.", items: writing },
       { id: "speaking", label: "Speaking", minutes: 16, intro: "Part 1, a cue card, then Part 3. Record each answer.", items: speaking }
+    ]
+  };
+}
+
+const JOBS = [
+  { place: "the town bookshop", role: "sales assistant", pick: "Sunday night", extra: "a small extra payment", arrive: "ten minutes early", box: "the office", pay: "the following Friday", bring: "a student card", close: "Monday morning", manager: "the manager", break: "twenty minutes", uniform: "a dark shirt" },
+  { place: "the hostel desk", role: "night warden", pick: "Thursday evening", extra: "a later start the next day", arrive: "fifteen minutes early", box: "the front desk", pay: "the end of the month", bring: "a key card", close: "Friday noon", manager: "the warden", break: "thirty minutes", uniform: "a name badge" },
+  { place: "the campus clinic", role: "reception assistant", pick: "Wednesday at 6", extra: "a free health check", arrive: "on time", box: "the locked drawer", pay: "every second Friday", bring: "a photo ID", close: "the same evening", manager: "the nurse lead", break: "fifteen minutes", uniform: "a clinic coat" },
+  { place: "the city pool", role: "lane assistant", pick: "Saturday morning", extra: "a free swim", arrive: "twenty minutes early", box: "the pool office", pay: "the following Monday", bring: "a towel", close: "noon", manager: "the duty manager", break: "ten minutes", uniform: "a red shirt" },
+  { place: "the museum shop", role: "weekend guide", pick: "Friday at 5", extra: "a meal voucher", arrive: "ten minutes early", box: "the shop till", pay: "the next Wednesday", bring: "flat shoes", close: "Sunday evening", manager: "the shop lead", break: "twenty minutes", uniform: "a purple scarf" }
+];
+function tf(prompt, answer) { return { prompt, options: ["True", "False", "Not given"], answer }; }
+const ARTICLES = [
+  { title: "A later library hour", text: "The town library tried one later evening a week. On Wednesday it stayed open until 9 instead of 6. Visits from people who work days rose, while Saturday numbers stayed about the same. The extra hour cost less than hiring a second security guard. Staff said the quiet room upstairs was full by 7. The cafe inside still closed at 6, so visitors brought their own water. The trial did not add a Sunday opening. A review after three months kept the Wednesday hour and dropped a plan to open every weeknight.",
+    qs: [["The later evening is on", ["Wednesday"]], ["The library now stays open until", ["9", "9 pm"]], ["It used to close at", ["6", "6 pm"]], ["Which visitors increased?", ["people who work days"]], ["What happened to Saturday numbers?", ["stayed about the same", "about the same"]], ["The extra hour cost less than", ["a second security guard", "hiring a second security guard"]], ["The quiet room was full by", ["7", "7 pm"]], ["The cafe still closes at", ["6", "6 pm"]], tf("The trial added a Sunday opening.", 1), tf("Visitors could buy water in the cafe after 6.", 1), tf("The Wednesday hour was kept after a review.", 0), tf("The passage names the librarian's salary.", 2), tf("A plan to open every weeknight was dropped.", 0), tf("Saturday became the busiest day.", 2)] },
+  { title: "Repairs instead of replacements", text: "Once a month the town hall runs a repair morning. People bring clothes and small appliances, and they stay while the item is fixed. The waiting list is two weeks long. Organisers refuse anything that needs a spare part they do not already have. The service is free, and a volunteer writes the repair in a notebook so the owner can repeat it. Last month they fixed 40 items and turned away 12. The hall does not collect broken phones. A later session was added on the first Saturday, not on a weekday evening.",
+    qs: [["How often is the repair morning?", ["once a month", "Once a month"]], ["How long is the waiting list?", ["two weeks"]], ["What will organisers not accept?", ["anything that needs a spare part they do not have", "a spare part they do not already have"]], ["What does the service cost?", ["nothing", "free", "It is free"]], ["Where is the repair written?", ["a notebook", "in a notebook"]], ["How many items were fixed last month?", ["40", "40 items"]], ["How many were turned away?", ["12"]], ["The extra session is on", ["the first Saturday", "Saturday"]], tf("People must leave the item and come back later.", 1), tf("The hall collects broken phones.", 1), tf("The service is free.", 0), tf("The passage names the price of a spare part.", 2), tf("A weekday evening session was the one they added.", 1), tf("Owners stay while the item is fixed.", 0)] },
+  { title: "Water on a hot street", text: "A dry district fitted simple meters so each house could see the day's water use. Average use fell by 18 percent in the first hot season. A neighbour team repaired leaks for free. The largest saving came from houses that had both a meter and a repair. Meters alone did not explain the whole fall. The report does not say that rainfall increased. Households with a garden saved more than flats. The scheme cost less than one new well. It will be reviewed after the next hot season, not next week.",
+    qs: [["What did each house see?", ["the day's water use", "daily water use"]], ["Average use fell by", ["18 percent", "18%"]], ["When was the fall measured?", ["the first hot season"]], ["What did the neighbour team repair?", ["leaks"]], ["What did that repair cost?", ["nothing", "free"]], ["The largest saving came from houses with", ["a meter and a repair"]], ["Who saved more than flats?", ["households with a garden", "houses with a garden"]], ["The scheme cost less than", ["one new well", "a new well"]], tf("Rainfall increased during the scheme.", 2), tf("Meters alone explained the whole fall.", 1), tf("The review is next week.", 1), tf("The scheme cost less than a new well.", 0), tf("Leaks were repaired for free.", 0), tf("The passage names every street in the district.", 2)] },
+  { title: "Quiet coaches", text: "The morning train marked the last two coaches as quiet. Phones had to stay on silent, and tickets were checked more often there than in the other coaches. A survey found most riders wanted the rule kept. A smaller group said those coaches were no quieter. The railway did not claim the coaches were empty. The rule was about noise, not about the ticket price. Guards started the check at the city end of the line. The quiet rule was not extended to the evening train.",
+    qs: [["How many coaches were quiet?", ["two", "the last two"]], ["What did phones have to be?", ["silent", "on silent"]], ["Where were tickets checked more often?", ["in the quiet coaches", "the last two coaches", "there"]], ["What did most riders want?", ["the rule kept"]], ["What did a smaller group say?", ["the coaches were no quieter", "no quieter"]], ["The rule was about", ["noise"]], ["Where did the ticket check start?", ["the city end of the line", "the city end"]], ["The rule was not extended to", ["the evening train"]], tf("The railway said the quiet coaches were empty.", 1), tf("The rule changed the ticket price.", 1), tf("Most riders wanted the rule kept.", 0), tf("The evening train became quiet as well.", 1), tf("The passage gives the fare in rupees.", 2), tf("Phones had to stay on silent.", 0)] },
+  { title: "A shared kitchen hour", text: "A student hostel closed the shared kitchen at 11 after noise complaints from the floor above. A small pantry for water and fruit stayed open all night. Helen put a notice on the fridge the same evening. Farid told the warden the next morning and asked for one more bin. Residents voted on Sunday at 7 in the lobby. The vote kept the 11 pm close. The rule started on Monday. Ear plugs were left at the desk only during exam week, not all year.",
+    qs: [["What time did the kitchen close?", ["11", "11 pm"]], ["Why did it close?", ["noise", "noise complaints"]], ["What stayed open all night?", ["a small pantry", "the pantry", "the pantry for water and fruit"]], ["Who wrote the notice?", ["Helen"]], ["Where did the notice go?", ["on the fridge", "the fridge"]], ["Who spoke to the warden?", ["Farid"]], ["What did he ask for?", ["one more bin", "a bin"]], ["When was the vote?", ["Sunday at 7"]], tf("The vote cancelled the 11 pm close.", 1), tf("The rule started on Monday.", 0), tf("Ear plugs were left at the desk all year.", 1), tf("The vote was held in the lobby.", 0), tf("The passage names the number of residents.", 2), tf("The floor above had complained about noise.", 0)] }
+];
+function jobSheet(j) {
+  const text = `Staff notice for a ${j.role} at ${j.place}. Choose your shift by ${j.pick}. A shift that nobody takes is offered with ${j.extra}. Arrive ${j.arrive}. Leave the cash box in ${j.box}, not in a locker. Pay is sent on ${j.pay}. Bring ${j.bring}. The list closes at ${j.close}. Ask ${j.manager} if a name is missing. The break is ${j.break}. Wear ${j.uniform}. Do not swap a shift without telling the desk.`;
+  const q = (prompt, answers) => ({ prompt, answers });
+  return {
+    kind: "sheet", task: "Reading Section 2", passage: { title: j.place, paras: [text] },
+    hint: "A workplace notice. Type a short answer in each box. The words are in the notice.",
+    questions: [
+      q("What job is the notice for?", [j.role]),
+      q("Where is the job?", [j.place.replace(/^the /, "")]),
+      q("By when must staff choose a shift?", [j.pick]),
+      q("What is offered if nobody takes a shift?", [j.extra]),
+      q("When should staff arrive?", [j.arrive]),
+      q("Where does the cash box go?", [j.box]),
+      q("When is pay sent?", [j.pay]),
+      q("What must staff bring?", [j.bring]),
+      q("When does the list close?", [j.close]),
+      q("Who should be asked if a name is missing?", [j.manager]),
+      q("How long is the break?", [j.break]),
+      q("What should staff wear?", [j.uniform]),
+      { prompt: "Staff may swap a shift without telling the desk.", options: ["True", "False", "Not given"], answer: 1 }
+    ]
+  };
+}
+function articleSheet(a) {
+  const questions = a.qs.map(row => Array.isArray(row) ? { prompt: row[0], answers: row[1] } : row);
+  if (questions.length !== 14) throw new Error("article " + questions.length);
+  return {
+    kind: "sheet", task: "Reading Section 3", passage: { title: a.title, paras: [a.text] },
+    hint: "A general article. For the detail boxes, copy a short phrase from the passage. For the others, choose True, False, or Not given.",
+    questions
+  };
+}
+function noticeSheet(a, b) {
+  const line = c => `${c.place} is holding a ${c.event} on ${c.day} with ${c.tutor}, from ${c.time} to ${c.end}, in ${c.room}. The fee is ${c.fee}. Please bring ${c.bring}.`;
+  const q = (prompt, answers) => ({ prompt, answers });
+  return {
+    kind: "sheet", task: "Reading Section 1", passage: { title: "Two notices", paras: ["Notice A. " + line(a), "Notice B. " + line(b)] },
+    hint: "Two everyday notices. Type a short answer from the notice named in the question.",
+    questions: [
+      q("Notice A: name of the place", [a.place]),
+      q("Notice A: activity", [a.event]),
+      q("Notice A: day", [a.day]),
+      q("Notice A: tutor", [a.tutor]),
+      q("Notice A: start time", [a.time]),
+      q("Notice A: end time", [a.end]),
+      q("Notice A: room", [a.room]),
+      q("Notice A: fee", [a.fee, a.fee.replace(" rupees", "")]),
+      q("Notice A: what to bring", [a.bring]),
+      q("Notice B: name of the place", [b.place]),
+      q("Notice B: activity", [b.event]),
+      q("Notice B: day", [b.day]),
+      q("Notice B: fee", [b.fee, b.fee.replace(" rupees", "")])
+    ]
+  };
+}
+const LETTERS = [
+  "You booked a class at a community centre. On the day, the room was smaller than the notice said and you could not see the demonstration. Write a letter to the manager. In your letter: say which class you booked, explain what went wrong, and say what you want the centre to do.",
+  "You work part-time and your manager changed your Sunday shift without asking. Write a letter to your manager. In your letter: describe the shift you had agreed, explain why the change is a problem, and suggest a time you can work instead.",
+  "A book you reserved at the library was given to someone else. Write a letter to the librarian. In your letter: say which book you reserved, explain why you need it, and ask what the library can do.",
+  "You are organising a picnic for your classmates and need to use the college hall. Write a letter to the college office. In your letter: say when you want the hall, explain what the picnic is for, and ask about the rules for food and noise.",
+  "Your neighbour's dog barks late at night and you cannot sleep before an exam. Write a letter to your neighbour. In your letter: describe the problem, explain how it affects you, and suggest what you would like them to do."
+];
+const GT_ESSAYS = [
+  "Some people think evening classes should be free for everyone. Others think the people who attend should pay the full cost. Discuss both views and give your own opinion.",
+  "In many towns, small shops are closing because people buy online. Is this a positive or negative development?",
+  "Some people believe the best way to learn a skill is to practise with other people. Others believe practising alone is better. Discuss both views and give your own opinion.",
+  "Many people move to a new city for work and leave their family behind. Do the advantages of this outweigh the disadvantages?",
+  "Some people think public libraries are no longer useful. Others think towns should spend more on them. Discuss both views and give your own opinion."
+];
+function ieltsGeneral(n) {
+  const base = ieltsPaper(n);
+  const a = CENTRES[n - 1];
+  const b = CENTRES[n % CENTRES.length];
+  const reading = [noticeSheet(a, b), jobSheet(JOBS[n - 1]), articleSheet(ARTICLES[n - 1])];
+  const rq = reading.reduce((sum, it) => sum + it.questions.length, 0);
+  if (rq !== 40) throw new Error("GT reading " + rq);
+  const writing = [
+    { kind: "write", task: "Writing Task 1", seconds: 1200, min: 150, prompt: LETTERS[n - 1] + " Write at least 150 words.", keys: ["dear", "because"], hint: "General Training Task 1 is a letter. Say why you are writing, explain, and ask for something." },
+    { kind: "write", task: "Writing Task 2", seconds: 2400, min: 250, prompt: GT_ESSAYS[n - 1] + " Write at least 250 words.", keys: ["however", "example"], hint: "Discuss the question, then give your own view with an example." }
+  ];
+  return {
+    title: "IELTS General Training · Full mock " + n,
+    short: "Full length · Listening, Reading, Writing, Speaking",
+    minutes: 165,
+    flow: true,
+    note: "A full General Training practice test. Listening and Speaking match the Academic paper. Reading uses notices, a workplace text, and a general article. Writing Task 1 is a letter, not a chart. The band is a practice estimate, not an official IELTS result.",
+    parts: [
+      base.parts[0],
+      { id: "reading", label: "Reading", minutes: 60, intro: "Section 1 is two notices, Section 2 is a workplace text, Section 3 is a general article. Type or choose an answer for every question.", items: reading },
+      { id: "writing", label: "Writing", minutes: 60, intro: "Task 1 is a letter of at least 150 words. Task 2 is an essay of at least 250 words.", items: writing },
+      base.parts[3]
     ]
   };
 }
@@ -939,6 +1087,13 @@ function assertPaper(paper, checks) {
       if (item.kind === "pick2" && item.answers.length !== 2) throw new Error("pick2");
       if (item.kind === "reorder" && item.answer.length !== item.paras.length) throw new Error("reorder");
       if ((item.kind === "speak" || item.kind === "listen-speak" || item.kind === "chart-speak") && !(item.seconds > 0)) throw new Error("speak timer");
+      if (item.kind === "sheet") {
+        if (!item.questions || !item.questions.length) throw new Error("empty sheet");
+        item.questions.forEach(q => {
+          if (q.options && (q.answer < 0 || q.answer >= q.options.length)) throw new Error("sheet option " + q.prompt);
+          if (!q.options && (!q.answers || !q.answers.length)) throw new Error("sheet blank " + q.prompt);
+        });
+      }
     });
   });
   checks.forEach(c => {
@@ -947,7 +1102,7 @@ function assertPaper(paper, checks) {
   });
 }
 
-const exams = { ielts: [], pte: [], toefl: [], gmat: [], gre: [] };
+const exams = { ielts: [], ieltsgt: [], pte: [], toefl: [], gmat: [], gre: [] };
 for (let n = 1; n <= 5; n++) {
   const pte = ptePaper(n);
   RA_ROWS.slice((n - 1) * 6, n * 6).forEach(r => {
@@ -976,19 +1131,21 @@ for (let n = 1; n <= 5; n++) {
     ["listening", "Write From Dictation", 3]
   ]);
   const ielts = ieltsPaper(n);
-  const lc = ielts.parts[0].items.length;
+  const lq = ielts.parts[0].items.reduce((sum, it) => sum + it.questions.length, 0);
   const rc = ielts.parts[1].items.length;
-  if (lc !== 40 || rc !== 40) throw new Error("IELTS " + lc + " " + rc);
+  if (ielts.parts[0].items.length !== 4 || lq !== 40 || rc !== 40) throw new Error("IELTS " + lq + " " + rc);
+  const gt = ieltsGeneral(n);
   if (ielts.parts[2].items.length !== 2 || ielts.parts[3].items.length !== 9) throw new Error("IELTS skills");
   const gmat = gmatPaper(n);
   const gre = grePaper(n);
   const toefl = toeflPaper(n);
-  [pte, ielts, toefl, gmat, gre].forEach(paper => {
+  [pte, ielts, gt, toefl, gmat, gre].forEach(paper => {
     const sum = paper.parts.reduce((n, p) => n + p.minutes, 0);
     if (sum > paper.minutes + 5) throw new Error(paper.title + " part minutes " + sum + " > " + paper.minutes);
   });
   exams.pte.push(pte);
   exams.ielts.push(ielts);
+  exams.ieltsgt.push(gt);
   exams.toefl.push(toefl);
   exams.gmat.push(gmat);
   exams.gre.push(gre);

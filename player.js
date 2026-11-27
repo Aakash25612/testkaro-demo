@@ -17,6 +17,15 @@ function typeOk(answers, given){
   const tight = g.replace(/\s/g, "");
   return (answers || []).some(a => { const n = normAns(a); return n === g || n.replace(/\s/g, "") === tight; });
 }
+function looseOk(answers, given){
+  if(typeOk(answers, given)) return true;
+  const g = normAns(given);
+  if(g.length < 3) return false;
+  return (answers || []).some(a => {
+    const n = normAns(a);
+    return n.includes(g) && g.length >= Math.min(8, n.length);
+  });
+}
 function setFrac(want, got){
   const W = new Set(want || []), G = new Set(got || []);
   if(!W.size) return 0;
@@ -93,10 +102,11 @@ function playItemAudio(item, key){
       S.test.remain[key].left = itemNow.seconds;
       S.test.itemLeft = itemNow.seconds;
       render();
-      return;
+    } else {
+      const box = document.getElementById("after-audio");
+      if(box) box.hidden = false;
     }
-    const box = document.getElementById("after-audio");
-    if(box) box.hidden = false;
+    if(itemNow && itemNow.kind === "listen-speak") maybeRecord(key);
   };
   if(S.hearTimer) clearTimeout(S.hearTimer);
   S.hearTimer = setTimeout(finish, Math.min(22000, Math.max(3500, item.audio.length * 60)));
@@ -120,7 +130,9 @@ function ensureRemain(){
 }
 function armItem(){
   const item = currentItem();
-  if(S.test.stage === "go") playItemAudio(item, flowKey());
+  if(S.test.stage !== "go") return;
+  playItemAudio(item, flowKey());
+  if((item.kind === "speak" || item.kind === "chart-speak") && !item.prep) maybeRecord(flowKey());
 }
 function startFlowClock(){
   clearInterval(timerInt);
@@ -152,6 +164,7 @@ function flowTick(){
       T.remain[key] = { stage: "go", left: T.itemLeft };
       render();
       armItem();
+      maybeRecord(key);
     } else nextItem();
   }
 }
@@ -161,7 +174,7 @@ function beginFlow(){
   T.phase = "taking";
   T.pi = 0; T.ii = 0;
   T.partLeft = T.mock.parts[0].minutes * 60;
-  T.ans = {}; T.essay = {}; T.multi = {}; T.order = {}; T.spoke = {}; T.heard = {}; T.played = {}; T.remain = {}; T.clips = {};
+  T.ans = {}; T.essay = {}; T.multi = {}; T.order = {}; T.spoke = {}; T.heard = {}; T.played = {}; T.remain = {}; T.clips = {}; T.speakAi = {}; T.speakJobs = {};
   ensureRemain();
   render();
   armItem();
@@ -242,6 +255,7 @@ async function toggleMic(key){
       const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
       if(S.test.clips[key]) URL.revokeObjectURL(S.test.clips[key]);
       S.test.clips[key] = URL.createObjectURL(blob);
+      scoreRecording(key, blob);
     };
     rec.start(250);
     S.rec = rec; S.recKey = key;
@@ -255,6 +269,49 @@ async function toggleMic(key){
     const el = document.getElementById("recstate");
     if(el) el.textContent = "Recording…";
   }catch(e){ toast("Allow the microphone, then start again."); }
+}
+function maybeRecord(key){
+  if(!S.test || S.rec) return;
+  if((S.test.spoke[key] || 0) >= 1) return;
+  const item = itemByKey(key);
+  if(!item || (item.kind !== "speak" && item.kind !== "chart-speak" && item.kind !== "listen-speak")) return;
+  toggleMic(key);
+}
+function itemByKey(key){
+  if(!S.test || !S.test.mock) return null;
+  const bits = String(key).split(":");
+  const part = S.test.mock.parts[Number(bits[0])];
+  return part && part.items[Number(bits[1])];
+}
+function scoreRecording(key, blob){
+  const T = S.test;
+  if(!T || !blob || blob.size < 800 || blob.size > 1500000) return;
+  const item = itemByKey(key);
+  if(!item) return;
+  const job = blob.arrayBuffer().then(buf => {
+    const bytes = new Uint8Array(buf);
+    let binary = "";
+    for(let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return fetch("/api/mock", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        action: "speak",
+        exam: T.exam,
+        task: item.task,
+        prompt: String(item.text || item.audio || item.prompt || item.q || "").slice(0, 1200),
+        expect: (item.answers || []).slice(0, 4).join(" | "),
+        mime: blob.type || "audio/webm",
+        audio: btoa(binary)
+      })
+    });
+  }).then(r => r.ok ? r.json() : null).then(data => {
+    if(!data || !S.test || typeof data.quality !== "number") return;
+    S.test.speakAi[key] = data;
+    const el = document.getElementById("recstate");
+    if(el && flowKey() === key) el.textContent = "Saved · sent for scoring";
+  }).catch(() => null);
+  T.speakJobs[key] = job;
 }
 function moveOrder(key, index, dir){
   const arr = S.test.order[key];
@@ -272,6 +329,28 @@ function toggleSet(key, index, cap){
     arr.push(index);
   }
   render();
+}
+function recPanel(key){
+  const on = S.recKey === key;
+  const n = S.test.spoke[key] || 0;
+  const ai = S.test.speakAi && S.test.speakAi[key];
+  return `<div class="recbox"><b>Record your answer</b><p class="muted">Press Record and speak. The recording is sent for an AI practice score. Pronunciation is not scored the way an examiner scores it.</p><button class="rec" type="button" data-mic="${key}">${on ? "Stop and save" : "Record"}</button><p id="recstate">${on ? "Recording…" : n ? "Saved · " + n + "s" + (ai ? " · scored" : "") : "Not recorded yet"}</p></div>`;
+}
+function answerField(key, label, area){
+  const val = esc(S.test.essay[key] || "");
+  const box = area
+    ? `<textarea class="essay answerbar" data-write="${key}" placeholder="Write your answer here">${val}</textarea>`
+    : `<input class="answerbar" type="text" data-write="${key}" value="${val}" placeholder="Write your answer here" aria-label="${esc(label)}">`;
+  return `<label class="f">${esc(label)}${box}</label>`;
+}
+function sheetQuestion(item, key, q, i){
+  const qk = key + ":q:" + i;
+  if(q.options){
+    const picked = S.test.ans[qk];
+    return `<div class="f"><span>${i + 1}. ${esc(q.prompt)}</span><div class="opts">${q.options.map((o, oi) => `<label class="opt ${picked === oi ? "sel" : ""}"><input type="radio" name="sq${qk}" data-fkey="${qk}" data-oi="${oi}" ${picked === oi ? "checked" : ""}><span>${esc(o)}</span></label>`).join("")}</div></div>`;
+  }
+  const val = esc(S.test.essay[qk] || "");
+  return `<label class="f">${i + 1}. ${esc(q.prompt)}<input class="answerbar" type="text" data-write="${qk}" value="${val}" placeholder="Write your answer" aria-label="Answer ${i + 1}"></label>`;
 }
 function flowIntro(){
   const T = S.test, m = T.mock, e = EXAMS[T.exam];
@@ -301,7 +380,7 @@ function blankHTML(item, key, typed){
     const i = n++;
     if(typed){
       const val = esc(S.test.essay[key + ":b:" + i] || "");
-      return `<input data-write="${key}:b:${i}" value="${val}" aria-label="Blank ${i + 1}" size="10">`;
+      return `<input class="gapbox" type="text" data-write="${key}:b:${i}" value="${val}" aria-label="Blank ${i + 1}" placeholder="Type">`;
     }
     const choices = item.choices[i];
     const cur = S.test.ans[key + ":b:" + i];
@@ -310,7 +389,7 @@ function blankHTML(item, key, typed){
 }
 function flowRoom(){
   const T = S.test;
-  if(T.phase === "eval") return `<div class="troom"><div class="evaluating"><div class="spin"></div><h2>Marking your ${EXAMS[T.exam].name} mock</h2><p class="muted">Checking the keyed answers and what you wrote…</p></div></div>`;
+  if(T.phase === "eval") return `<div class="troom"><div class="evaluating"><div class="spin"></div><h2>Marking your ${EXAMS[T.exam].name} mock</h2><p class="muted">Checking the answer boxes, the recordings, and what you wrote…</p></div></div>`;
   if(T.phase === "done") return results();
   if(T.phase === "intro" || !T.mock.parts) return flowIntro();
   const part = T.mock.parts[T.pi], item = part.items[T.ii], key = flowKey();
@@ -320,17 +399,18 @@ function flowRoom(){
   if(!T.order[key] && item.kind === "reorder") T.order[key] = item.paras.map(p => p.id);
   const order = T.order[key] || [];
   let body = "";
-  if(T.stage === "prep"){
-    body = `<p class="kicker">Prepare</p><h2>${esc(item.task)}</h2>${item.text ? `<p>${esc(item.text)}</p>` : ""}${item.chart ? chartSVG(item.chart) : ""}<p class="muted">Speaking starts when the prepare timer ends.</p>`;
+  if(T.stage === "prep" && (item.kind === "speak" || item.kind === "chart-speak" || item.kind === "listen-speak")){
+    body = `<p class="kicker">Prepare</p><h2>${esc(item.task)}</h2>${item.text ? `<p>${esc(item.text)}</p>` : ""}${item.chart ? chartSVG(item.chart) : ""}<p class="muted">Read the task, then press Record. Recording also starts when this timer ends.</p>${recPanel(key)}`;
   } else if(item.kind === "speak" || item.kind === "chart-speak"){
-    body = `<p class="kicker">${esc(item.task)}</p>${item.chart ? chartSVG(item.chart) : ""}${item.text ? `<h2>${esc(item.text)}</h2>` : ""}<p class="muted">${esc(item.hint || "Record your answer.")}</p><button class="rec" type="button" data-mic="${key}">${S.recKey === key ? "Stop" : "Start microphone"}</button><p id="recstate">${T.spoke[key] ? "Saved · " + T.spoke[key] + "s" : "Not recorded yet"}</p>`;
+    body = `<p class="kicker">${esc(item.task)}</p>${item.chart ? chartSVG(item.chart) : ""}${item.text ? `<h2>${esc(item.text)}</h2>` : ""}<p class="muted">${esc(item.hint || "Record your answer.")}</p>${recPanel(key)}`;
   } else if(item.kind === "listen-speak"){
-    body = `<p class="kicker">${esc(item.task)}</p><p>${heard ? "Repeat what you heard." : "Listen."}</p><div id="after-audio" ${heard ? "" : "hidden"}><button class="rec" type="button" data-mic="${key}">${S.recKey === key ? "Stop" : "Start microphone"}</button><p id="recstate">${T.spoke[key] ? "Saved · " + T.spoke[key] + "s" : "Not recorded yet"}</p><p id="transcript" hidden>${esc(item.audio || "")}</p></div>`;
+    body = `<p class="kicker">${esc(item.task)}</p><p class="muted">${esc(item.hint || "Listen, then record your answer.")}</p>${recPanel(key)}${item.answers ? answerField(key, "Or type the short answer") : ""}<p id="transcript" hidden>${esc(item.audio || "")}</p>`;
   } else if(item.kind === "write" || item.kind === "listen-write"){
-    const val = esc(T.essay[key] || "");
-    body = `<p class="kicker">${esc(item.task)}</p>${item.chart ? chartSVG(item.chart) : ""}${item.audio ? `<p class="muted">${heard ? esc(item.prompt || "Write what you heard.") : "Listen first."}</p>` : `<h2>${esc(item.prompt || "")}</h2>`}
+    body = `<p class="kicker">${esc(item.task)}</p>${item.chart ? chartSVG(item.chart) : ""}${item.audio ? `<p class="muted">${esc(item.prompt || "Write what you heard.")}</p>` : `<h2>${esc(item.prompt || "")}</h2>`}
       ${item.posts ? `<div class="posts">${item.posts.map((p, i) => `<div class="post ${i === 0 ? "prof" : ""}"><b>${esc(p.who)}</b>${esc(p.text)}</div>`).join("")}</div>` : ""}
-      <div id="after-audio" ${heard ? "" : "hidden"}><textarea class="essay" data-write="${key}">${val}</textarea><div class="wc"><span data-wc="${key}">${words(T.essay[key])} words</span><span>${item.max ? item.min + "–" + item.max + " words" : "At least " + (item.min || 1)}</span></div><p class="muted">${esc(item.hint || "This score is a practice estimate.")}</p></div>`;
+      ${answerField(key, "Your answer", true)}<div class="wc"><span data-wc="${key}">${words(T.essay[key])} words</span><span>${item.max ? item.min + "–" + item.max + " words" : "At least " + (item.min || 1) + " words"}</span></div><p class="muted">${esc(item.hint || "Submit the test and this writing is sent for an AI practice score.")}</p>`;
+  } else if(item.kind === "sheet"){
+    body = `<p class="kicker">${esc(item.task)}</p><p class="muted">${esc(item.hint || "Type an answer in every box.")}</p><div class="sheetq">${item.questions.map((q, i) => sheetQuestion(item, key, q, i)).join("")}</div><p id="transcript" hidden>${esc(item.audio || "")}</p>`;
   } else if(item.kind === "fib"){
     body = `<p class="kicker">${esc(item.task)}</p>${item.passage ? `<p>${esc(item.passage)}</p>` : ""}${blankHTML(item, key, false)}`;
   } else if(item.kind === "listen-blank"){
@@ -343,13 +423,12 @@ function flowRoom(){
     const on = T.multi[key] || [];
     body = `<p class="kicker">${esc(item.task)}</p><p class="muted">Click the words that do not match what you hear.</p><p>${item.words.map((w, wi) => `<button type="button" class="hlw ${on.includes(wi) ? "on" : ""}" data-hl="${key}|${wi}">${esc(w)}</button>`).join(" ")}</p>`;
   } else if(item.kind === "listen-type" || item.kind === "type"){
-    const val = esc(T.essay[key] || "");
-    body = `<p class="kicker">${esc(item.task)}</p>${item.audio ? `<p class="muted">${heard ? esc(item.hint || "Type what you heard.") : "Listen."}</p>` : `<h2>${esc(item.q || "")}</h2>`}<div id="after-audio" ${item.audio && !heard ? "hidden" : ""}><input data-write="${key}" value="${val}" aria-label="Your answer" style="width:min(100%,520px);padding:10px 12px;border-radius:12px;border:1px solid var(--line)"><p id="transcript" hidden>${esc(item.audio || "")}</p></div>`;
+    body = `<p class="kicker">${esc(item.task)}</p>${item.audio ? `<p class="muted">${esc(item.hint || "Type what you heard.")}</p>` : `<h2>${esc(item.q || "")}</h2>`}${answerField(key, "Your answer")}<p id="transcript" hidden>${esc(item.audio || "")}</p>`;
   } else {
     body = `<p class="kicker">${esc(item.task)}</p>${item.q ? `<h2>${esc(item.q)}</h2>` : ""}<div id="after-audio" ${item.audio && !heard ? "hidden" : ""}>${optionList(item, key)}${item.kind === "pick2" ? `<p class="muted">Choose two.</p>` : ""}${item.kind === "multi" || item.kind === "listen-multi" ? `<p class="muted">Select every correct option.</p>` : ""}</div>`;
   }
   const side = passage ? `<div class="flowcard"><span class="kicker">Passage</span>${passage.title ? `<h2>${esc(passage.title)}</h2>` : ""}${(passage.paras || []).map(p => `<p>${esc(p)}</p>`).join("")}</div>` : "";
-  const audioBtns = item.audio ? `<button class="btn ghost sm" type="button" data-replay>Play again</button>${waitsForAudio(item) ? `<button class="btn ghost sm" type="button" data-showtext>Audio did not play</button>` : ""}` : "";
+  const audioBtns = item.audio ? `<button class="btn ghost sm" type="button" data-replay>Play recording</button>${waitsForAudio(item) || item.kind === "sheet" ? `<button class="btn ghost sm" type="button" data-showtext>Audio did not play</button>` : ""}` : "";
   return `<div class="troom"><div class="tbar"><div class="wrap">
       <div class="logo">${LOGO}<span class="muted" style="font-weight:700;font-size:14px">${esc(T.mock.title)}</span></div>
       <span class="pill">${esc(part.label)} · ${T.ii + 1}/${part.items.length}</span>
@@ -407,9 +486,28 @@ function gradeItem(item, key, T){
     const frac = setFrac(item.wrong, T.multi[key] || []);
     return { points: frac, max: 1, ok: frac === 1, right: item.wrong.map(i => item.words[i]).join(", "), yours: (T.multi[key] || []).map(i => item.words[i]).join(", ") || "—" };
   }
+  if(item.kind === "sheet"){
+    const subs = item.questions.map((q, i) => {
+      const qk = key + ":q:" + i;
+      if(q.options){
+        const picked = T.ans[qk];
+        const ok = picked === q.answer;
+        return { ok, q: q.prompt, right: q.options[q.answer], yours: picked == null ? "" : q.options[picked] };
+      }
+      const yours = T.essay[qk] || "";
+      return { ok: looseOk(q.answers, yours), q: q.prompt, right: q.answers[0], yours };
+    });
+    const hit = subs.filter(s => s.ok).length;
+    return { points: hit, max: item.questions.length, ok: hit === item.questions.length, right: hit + " / " + item.questions.length, yours: "", subs };
+  }
   if(item.kind === "speak" || item.kind === "listen-speak" || item.kind === "chart-speak"){
+    const ai = T.speakAi && T.speakAi[key];
+    if(ai && typeof ai.quality === "number"){
+      return { points: ai.quality, max: 1, ok: ai.quality >= 0.55, speak: true, right: item.text || (item.answers || [])[0] || "A spoken answer", yours: ai.transcript || "Recorded" };
+    }
+    if(item.answers && typeOk(item.answers, T.essay[key])) return { points: 1, max: 1, ok: true, speak: true, right: item.answers[0], yours: T.essay[key] };
     const ok = (T.spoke[key] || 0) >= 1;
-    return { points: ok ? 1 : 0, max: 1, ok, speak: true, right: item.audio || "A recording of at least a second", yours: ok ? "Recorded" : "Not recorded" };
+    return { points: ok ? 1 : 0, max: 1, ok, speak: true, right: item.text || item.audio || "A recording", yours: ok ? "Recorded" : "Not recorded" };
   }
   if(item.kind === "write" || item.kind === "listen-write"){
     const st = writeFrac(item, T.essay[key], T.ai && T.ai[key]);
@@ -438,17 +536,18 @@ function flowScore(T){
   });
   const essays = [];
   partStats.forEach(ps => ps.rows.forEach(r => { if(r.g.write) essays.push(Object.assign({ label: r.item.task }, r.g.write)); }));
-  const review = partStats.map(ps => `<details class="card" ${ps === partStats[0] ? "open" : ""}><summary>${esc(ps.part.label)} · ${ps.points.toFixed(1)} / ${ps.max}</summary><div class="review">${ps.rows.map((r, i) => `<div><span class="pill ${r.g.ok ? "good" : "bad"}">${r.g.ok ? "✓" : "✗"} ${i + 1}</span><span style="min-width:0;white-space:normal"><b>${esc(r.item.task)}</b> ${esc(r.item.q || "")}<br><span class="muted">Answer: ${esc(r.g.right || "—")}${r.g.yours ? " · Yours: " + esc(r.g.yours) : ""}</span>${r.item.why ? `<br>${esc(r.item.why)}` : ""}</span></div>`).join("")}</div></details>`).join("");
+  const oneRow = (ok, title, right, yours) => `<div><span class="pill ${ok ? "good" : "bad"}">${ok ? "✓" : "✗"}</span><span style="min-width:0;white-space:normal"><b>${esc(title)}</b><br><span class="muted">Answer: ${esc(right || "—")}${yours ? " · Yours: " + esc(yours) : ""}</span></span></div>`;
+  const review = partStats.map(ps => `<details class="card" ${ps === partStats[0] ? "open" : ""}><summary>${esc(ps.part.label)} · ${ps.points.toFixed(1)} / ${ps.max}</summary><div class="review">${ps.rows.map(r => r.g.subs ? r.g.subs.map(s => oneRow(s.ok, s.q, s.right, s.yours)).join("") : oneRow(r.g.ok, r.item.task + (r.item.q ? " · " + r.item.q : ""), r.g.right, r.g.yours)).join("")}</div></details>`).join("");
   const exam = T.exam;
   if(exam === "pte"){
     const skills = partStats.map(ps => Math.round(10 + 80 * ps.frac));
     const o = Math.round(skills.reduce((a, b) => a + b, 0) / skills.length);
-    return { score: o, label: o + " / 90", head: { text: String(o), sub: "overall, on the 10–90 scale", frac: (o - 10) / 80 }, parts: partStats.map((ps, i) => ({ label: ps.part.label + " · " + ps.points.toFixed(0) + "/" + ps.max, value: skills[i], frac: (skills[i] - 10) / 80 })), essays, review, speakNote: "Speaking points count a task when a recording was made. Pronunciation is not scored by the computer." };
+    return { score: o, label: o + " / 90", head: { text: String(o), sub: "overall, on the 10–90 scale", frac: (o - 10) / 80 }, parts: partStats.map((ps, i) => ({ label: ps.part.label + " · " + ps.points.toFixed(0) + "/" + ps.max, value: skills[i], frac: (skills[i] - 10) / 80 })), essays, review, speakNote: "Speaking is scored from the words in your recording when the marking service replies. Pronunciation is not scored the way an examiner scores it. If the service does not reply, a saved recording is counted as completed." };
   }
   if(exam === "ielts"){
     const bands = partStats.map(ps => half(Math.min(9, Math.max(1, 1 + 8 * ps.frac))));
     const o = half(bands.reduce((a, b) => a + b, 0) / bands.length);
-    return { score: o, label: "Band " + o.toFixed(1), head: { text: o.toFixed(1), sub: "overall band, out of 9", frac: o / 9 }, parts: partStats.map((ps, i) => ({ label: ps.part.label + " · " + ps.points.toFixed(0) + "/" + ps.max, value: bands[i].toFixed(1), frac: bands[i] / 9 })), essays, review, speakNote: "The speaking band counts tasks you recorded. It is not an examiner's score." };
+    return { score: o, label: "Band " + o.toFixed(1), head: { text: o.toFixed(1), sub: "overall band, out of 9", frac: o / 9 }, parts: partStats.map((ps, i) => ({ label: ps.part.label + " · " + ps.points.toFixed(0) + "/" + ps.max, value: bands[i].toFixed(1), frac: bands[i] / 9 })), essays, review, speakNote: "Speaking is scored from the words in your recording when the marking service replies. It is a practice estimate, not an examiner's score." };
   }
   if(exam === "gmat"){
     const sc = ps => Math.round(60 + 30 * ps.frac);

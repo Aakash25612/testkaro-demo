@@ -281,6 +281,24 @@
       sets.push(set);
     }
   });
+  for (let n = 1; n <= 5; n++) {
+    const paper = window.TK_FULL && window.TK_FULL.ieltsgt && window.TK_FULL.ieltsgt[n - 1];
+    if (!paper) continue;
+    sets.push({
+      id: "ieltsgt-" + n,
+      exam: "ielts",
+      track: "general",
+      n: n,
+      title: paper.title,
+      access: "free",
+      price: 0,
+      minutes: paper.minutes,
+      short: paper.short,
+      full: true,
+      useBase: false,
+      paper: null
+    });
+  }
 
   window.TK_SET_PRICE = PRICE;
   window.TK_BUNDLE = { price: 594, count: 8, label: "Buy 6, get 2 free" };

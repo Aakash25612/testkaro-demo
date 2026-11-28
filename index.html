@@ -441,6 +441,11 @@ input.lblank{width:min(220px,100%);display:inline-block;vertical-align:middle;bo
 .ltable td,.ltable th{border:1px solid #e4dfd6;padding:8px 10px;vertical-align:middle;text-align:left}
 .ltable th{background:#f7f4ee;font-size:13px;letter-spacing:.04em}
 .lnote{line-height:2.1;margin:8px 0}
+.block{display:grid;gap:8px;padding:12px;border:1px dashed var(--line);border-radius:12px;background:#fff}
+.blankrow{display:grid;grid-template-columns:1.2fr .8fr 1fr auto;gap:8px;align-items:center}
+details.qedit{padding:0}
+details.qedit summary{cursor:pointer;font-weight:800;padding:12px 12px 0}
+details.qedit .partbody{display:grid;gap:12px;padding:12px}
 .script{background:#f7f4ee;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:8px}
 .flow{max-width:980px;margin:0 auto;padding:22px 18px 72px;display:grid;gap:14px}
 .flow h1{font-size:clamp(32px,5vw,52px);margin:0}
@@ -548,6 +553,7 @@ body.desk .toast,body.no-join .toast{bottom:calc(20px + env(safe-area-inset-bott
   .seclist div{flex-direction:column;gap:2px}
   .seclist span{text-align:left}
   .lrow{grid-template-columns:1fr}
+  .blankrow{grid-template-columns:1fr}
   .aplayer{border-radius:16px;flex-wrap:wrap;top:64px}
   .atime{min-width:0}
   input.lblank{width:100%}
@@ -600,7 +606,8 @@ body.desk .toast,body.no-join .toast{bottom:calc(20px + env(safe-area-inset-bott
 <script src="/mocks.js"></script>
 <script src="/full.js?v=listen2"></script>
 <script src="/sets.js"></script>
-<script src="/player.js?v=listen2"></script>
+<script src="/player.js?v=listen3"></script>
+<script src="/builder.js?v=admin1"></script>
 <script>
 const FOUNDER_LINKEDIN = "";
 const WHATSAPP = "";
@@ -733,8 +740,15 @@ function viewSet(raw){
   const meta=Object.assign({},(S.meta||{})[raw.id]||{});
   if(meta.price===10) delete meta.price;
   const set=Object.assign({},raw,meta);
-  if(raw.full){set.full=true;set.title=raw.title;set.short=raw.short;set.minutes=raw.minutes;set.useBase=false;set.track=raw.track||""}
-  else if(S.custom&&S.custom[raw.id]) set.paper=S.custom[raw.id];
+  if(raw.full){
+    set.full=true;set.useBase=false;
+    if(!meta.title) set.title=raw.title;
+    if(meta.minutes==null) set.minutes=raw.minutes;
+    if(!meta.short) set.short=raw.short;
+    if(meta.track==="general") set.track="general";
+    else if(meta.track==="") set.track="";
+    else set.track=raw.track||"";
+  } else if(S.custom&&S.custom[raw.id]) set.paper=S.custom[raw.id];
   return set;
 }
 function setsOf(exam){
@@ -748,6 +762,7 @@ function findSet(id){
 }
 function paperOf(set){
   if(!set)return null;
+  if(S.custom&&S.custom[set.id]) return S.custom[set.id];
   if(set.full&&window.TK_FULL){
     const bank=set.track==="general"?window.TK_FULL.ieltsgt:window.TK_FULL[set.exam];
     const full=bank&&bank[set.n-1];
@@ -1397,7 +1412,7 @@ function qFields(i, item){
 }
 function editorBlock(set){
   const paper=paperOf(set);
-  if(paper&&paper.flow) return `<div class="card panel" style="margin-top:10px"><b>${esc(set.title)}</b><p class="muted">This is a full-length paper: ${qCount(set)} tasks, ${paper.minutes} minutes. The short editor does not replace it.</p></div>`;
+  if(paper&&paper.flow) return builderForm(set, paper);
   const mcq=paper&&paper.sections&&paper.sections.find(s=>s.kind==="mcq");
   const ess=paper&&paper.sections.find(s=>s.kind==="essay");
   const qs=(mcq&&mcq.questions&&mcq.questions.length?mcq.questions:[{t:"",o:["","","",""],a:0}]);
@@ -1412,22 +1427,20 @@ function editorBlock(set){
     <button class="btn ghost sm" type="button" data-addmcq>Add a question</button>
     <label class="f">Writing task<textarea data-prompt rows="3" placeholder="Leave blank if this set has no essay.">${esc(ess?ess.prompt:"")}</textarea></label>
     ${(set.exam==="gmat"||set.exam==="gre")?`<p class="muted" style="font-size:13px">On ${EXAMS[set.exam].name} this form updates the first question block and the writing task. The other sections stay on the paper.</p>`:""}
-    <div class="row"><button class="btn sm" type="button" data-saveset="${set.id}">Save this set</button><button class="btn ghost sm" type="button" data-closeedit>Close</button>${mine?`<button class="btn ghost sm" type="button" data-delset="${set.id}">Delete this set</button>`:""}</div>
+    <div class="row"><button class="btn sm" type="button" data-saveset="${set.id}">Save this set</button><button class="btn ghost sm" type="button" data-asparts>Edit with parts, listening, and audio</button><button class="btn ghost sm" type="button" data-closeedit>Close</button>${mine?`<button class="btn ghost sm" type="button" data-delset="${set.id}">Delete this set</button>`:""}</div>
     <p class="muted" style="font-size:13px">Save keeps the set in this browser. Download sets, then send that file to be published, when every student should see the same questions.</p>
   </form>`;
 }
 function adminTests(){
   const exam=S.editExam||"ielts";
   const sets=setsOf(exam);
-  return `<div class="head"><div><h1>Mock tests</h1><p class="muted" style="font-size:14px">Five free sets and the locked paid sets on ${EXAMS[exam].name}. Edit a row, add a set, or upload a sets file.</p><p class="muted" id="api-status" style="font-size:14px">Checking the paper API…</p></div><div class="row"><label class="btn ghost sm">Upload sets<input id="setfile" type="file" accept="application/json,.json" hidden></label><button class="btn sm" type="button" data-addset="${exam}">Add a paid set</button></div></div>
-    <div class="card panel"><h3>How a set is created, and how an answer is marked</h3><div class="guide">
-      <div><b>1</b><span>Choose the exam, then Edit. Write the passage, each question, the options, and the correct option number. 1 is the first option.</span></div>
-      <div><b>2</b><span>Write the writing task under the questions, then Save. The set shows on that exam’s mock page in this browser.</span></div>
-      <div><b>3</b><span>Upload sets reads a testkaro-sets.json file back into this browser. Download sets saves a copy you can publish later.</span></div>
-      <div><b>4</b><span>A free set starts at once. A paid set stays on the page with a lock until that set is paid for, a credit is used, or the bundle is unlocked.</span></div>
-      <div><b>5</b><span>Multiple-choice answers are marked from the option you set. Preview opens the paper without charging a credit.</span></div>
-      <div><b>6</b><span>The essay is sent to the paper API. It reads the task and the typed answer, then returns notes and a practice score. The score is an estimate.</span></div>
-      <div><b>7</b><span>Until OPENAI_API_KEY is set on Vercel, the essay uses a word-count estimate. Multiple-choice answers still use the option you set. The key stays on the server.</span></div>
+  return `<div class="head"><div><h1>Mock tests</h1><p class="muted" style="font-size:14px">Edit any test on ${EXAMS[exam].name}, or start a new one. Listening can use a script, an audio link, or a short audio file.</p><p class="muted" id="api-status" style="font-size:14px">Checking the paper API…</p></div><div class="row"><label class="btn ghost sm">Upload sets<input id="setfile" type="file" accept="application/json,.json" hidden></label><button class="btn sm" type="button" data-newtest="listen">New listening</button><button class="btn sm ghost" type="button" data-newtest="read">New reading</button><button class="btn sm ghost" type="button" data-newtest="write">New writing</button><button class="btn sm ghost" type="button" data-newtest="speak">New speaking</button><button class="btn sm ghost" type="button" data-newtest="mixed">New full paper</button></div></div>
+    <div class="card panel"><h3>How to add a test</h3><div class="guide">
+      <div><b>1</b><span>New listening, reading, writing, speaking, or a full paper. Edit on a row opens that test, including the five full mocks.</span></div>
+      <div><b>2</b><span>On a listening page, add a box for every answer. Type what the recording says, paste an audio link, or attach a short file. The player stays with the boxes.</span></div>
+      <div><b>3</b><span>Multiple choice, a passage with boxes, writing, and speaking are buttons on each part. Save keeps the test in this browser. Save and preview opens it.</span></div>
+      <div><b>4</b><span>A free test starts at once. A paid test stays locked until it is paid for, a credit is used, or the bundle is unlocked.</span></div>
+      <div><b>5</b><span>Boxes and multiple choice are marked from the answers you type. Writing and speaking are sent for a practice score. Download sets saves a copy you can publish later.</span></div>
     </div></div>
     <div class="setfilters" style="margin:14px 0">${ORDER.map(k=>`<button type="button" data-editexam="${k}" class="${exam===k?"on":""}">${EXAMS[k].name}</button>`).join("")}<button type="button" data-downloadsets>Download sets</button></div>
     <div class="card panel"><div class="tlist">${sets.map(set=>{const n=qCount(set);return `<div class="trow"><div class="badge">${String(set.n).padStart(2,"0")}</div><div class="info"><b>${esc(set.title)}</b><span>${set.access==="free"?"Free":"Paid · "+inr(set.price||10)} · ${qLabel(n)}</span></div><div class="acts"><button class="btn sm ghost" type="button" data-previewset="${set.id}">Preview</button><button class="btn sm ghost" type="button" data-editset="${set.id}">${S.editing===set.id?"Editing":"Edit"}</button></div></div>${S.editing===set.id?editorBlock(set):""}`}).join("")}</div></div>`;
@@ -1488,7 +1501,7 @@ function importSets(text){
     const access=item.access==="free"?"free":"paid";
     const price=access==="free"?0:Math.max(0,+item.price||window.TK_SET_PRICE||10);
     if(!known)S.added.push({id:item.id,exam:item.exam,n:+item.n||setsOf(item.exam).length+1,title:item.title||(EXAMS[item.exam].name+" set"),access,price,minutes:item.minutes||40,short:item.short||"Uploaded set",paper:null});
-    if(item.paper&&Array.isArray(item.paper.sections))S.custom[item.id]=item.paper;
+    if(item.paper&&(item.paper.flow||Array.isArray(item.paper.sections)))S.custom[item.id]=item.paper;
     S.meta[item.id]={title:item.title||item.id,access,price};
     n++;
   });
@@ -1635,7 +1648,7 @@ function focusHash(){
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{
   if(e.target.id==="library"){e.target.hidden=true;return}
-  const t=e.target.closest("a[data-nav],[data-menu],[data-filter],[data-go],[data-buy],[data-buylink],[data-buystep],[data-close],[data-scrim],[data-sub],[data-start],[data-startexam],[data-startset],[data-unlock],[data-usecredit],[data-bundle],[data-setfilter],[data-ieltstrack],[data-skill],[data-tab],[data-submit],[data-model],[data-grant],[data-reject],[data-savepacks],[data-library],[data-lib-close],[data-top],[data-join-close],[data-editset],[data-editexam],[data-addset],[data-addmcq],[data-delq],[data-saveset],[data-closeedit],[data-downloadsets],[data-manage],[data-previewset],[data-delset],[data-endpreview],[data-beginflow],[data-nextitem],[data-previtem],[data-jump],[data-replay],[data-showtext],[data-audioplay],[data-audiovol],[data-mic],[data-move],[data-hl],[data-navleave]");
+  const t=e.target.closest("a[data-nav],[data-menu],[data-filter],[data-go],[data-buy],[data-buylink],[data-buystep],[data-close],[data-scrim],[data-sub],[data-start],[data-startexam],[data-startset],[data-unlock],[data-usecredit],[data-bundle],[data-setfilter],[data-ieltstrack],[data-skill],[data-tab],[data-submit],[data-model],[data-grant],[data-reject],[data-savepacks],[data-library],[data-lib-close],[data-top],[data-join-close],[data-editset],[data-editexam],[data-addset],[data-addmcq],[data-delq],[data-saveset],[data-closeedit],[data-downloadsets],[data-manage],[data-previewset],[data-delset],[data-endpreview],[data-beginflow],[data-nextitem],[data-previtem],[data-jump],[data-replay],[data-showtext],[data-audioplay],[data-audiovol],[data-mic],[data-move],[data-hl],[data-navleave],[data-newtest],[data-addtask],[data-addpart],[data-addblank],[data-addblock],[data-deltask],[data-delpart],[data-delblank],[data-delblock],[data-asparts],[data-restore]");
   if(!t)return;
   if(t.matches("a[data-nav]")){
     const url=new URL(t.getAttribute("href"),location.href);
@@ -1689,8 +1702,18 @@ document.addEventListener("click",e=>{
   if(t.hasAttribute("data-closeedit")){S.editing=null;render();return}
   if(t.hasAttribute("data-delq")){const box=t.closest("[data-q]");const wrap=t.closest("[data-qs]");if(!box||!wrap)return;if(wrap.querySelectorAll("[data-q]").length<2){toast("Keep at least one question");return}box.remove();wrap.querySelectorAll("[data-q] b").forEach((b,i)=>{b.textContent="Question "+(i+1)});return}
   if(t.hasAttribute("data-addmcq")){const root=t.closest("[data-editor]");const box=root.querySelector("[data-qs]");const n=box.querySelectorAll("[data-q]").length+1;box.insertAdjacentHTML("beforeend",qFields(n,{t:"",o:["","","",""],a:0}));return}
-  if(t.dataset.saveset){const set=findSet(t.dataset.saveset);const root=t.closest("[data-editor]");if(!set||!root)return;const draft=readEditor(root);if(!draft.title||!draft.qs.length){toast("Add a name and at least one question with two options");return}applyDraft(set,draft);S.editing=null;render();toast("Set saved in this browser");return}
-  if(t.dataset.addset){const exam=t.dataset.addset;const n=Math.max(0,...setsOf(exam).map(s=>s.n))+1;const id=exam+"-"+n+"-"+Date.now();const title=EXAMS[exam].name+" · Mock "+n;S.added.push({id,exam,n,title,access:"paid",price:window.TK_SET_PRICE||10,minutes:40,short:"Your questions",paper:window.TK_EMPTY?window.TK_EMPTY(exam,title):null});S.editing=id;saveDesk();render();toast("Paid set added. Write the questions, then save.");return}
+  if(t.dataset.newtest){createBuiltSet(S.editExam||"ielts", t.dataset.newtest);return}
+  if(t.dataset.addtask){const part=t.closest("[data-part]");const box=part&&part.querySelector("[data-tasks]");if(!box)return;box.insertAdjacentHTML("beforeend", freshTask(t.dataset.addtask));const det=t.closest("details");if(det)det.open=true;return}
+  if(t.hasAttribute("data-addpart")){const box=t.closest("[data-builder]").querySelector("[data-parts]");box.insertAdjacentHTML("beforeend", partCard({label:"New part",minutes:15,intro:"",items:[]}));return}
+  if(t.hasAttribute("data-addblank")){const host=t.closest("[data-block]")||t.closest("[data-task]");const box=host&&host.querySelector("[data-blanks]");if(box)box.insertAdjacentHTML("beforeend", blankRow({label:"",answers:[]}));return}
+  if(t.hasAttribute("data-addblock")){const box=t.closest("[data-task]").querySelector("[data-blocks]");box.insertAdjacentHTML("beforeend", listenBlock(null));return}
+  if(t.hasAttribute("data-delblank")){const row=t.closest("[data-blank]");if(row)row.remove();return}
+  if(t.hasAttribute("data-delblock")){const block=t.closest("[data-block]");const wrap=t.closest("[data-blocks]");if(block&&wrap&&wrap.querySelectorAll("[data-block]").length>1)block.remove();else toast("Keep at least one block on the listening page");return}
+  if(t.hasAttribute("data-deltask")){const card=t.closest("[data-task]");if(card)card.remove();return}
+  if(t.hasAttribute("data-delpart")){const part=t.closest("[data-part]");const wrap=t.closest("[data-parts]");if(part&&wrap&&wrap.querySelectorAll("[data-part]").length>1)part.remove();else toast("Keep at least one part");return}
+  if(t.hasAttribute("data-asparts")){const root=t.closest("[data-editor]");const set=findSet(root.dataset.editor);if(!set)return;const draft=readEditor(root);if(draft.title&&draft.qs.length)applyDraft(set,draft);const flow=sectionToFlow(paperOf(set), draft.title||set.title);S.custom[set.id]=flow;S.meta[set.id]=Object.assign({},S.meta[set.id]||{},{title:flow.title,minutes:flow.minutes});if(!saveDesk()){toast("This browser could not store that change");return}render();toast("This test is now parts. Add listening, writing, or speaking, then save.");return}
+  if(t.dataset.restore){delete S.custom[t.dataset.restore];if(S.meta[t.dataset.restore]){delete S.meta[t.dataset.restore].title;delete S.meta[t.dataset.restore].minutes;delete S.meta[t.dataset.restore].track}saveDesk();S.editing=t.dataset.restore;render();toast("The original paper is back in this browser");return}
+  if(t.dataset.saveset){const set=findSet(t.dataset.saveset);const root=t.closest("[data-editor]");if(!set||!root)return;if(root.hasAttribute("data-builder")){const asked=[...root.querySelectorAll('[data-task="listen"] [data-blank]')].filter(row=>{const lab=row.querySelector("[data-blabel]");const ans=row.querySelector("[data-banswer]");return (lab&&lab.value.trim())||(ans&&ans.value.trim())}).length;const draft=readBuilder(root);if(!draft.title){toast("Add a name for the test");return}if(!draft.parts.length){toast("Add at least one task with a question or a correct answer");return}const kept=draft.parts.reduce((n,p)=>n+p.items.filter(it=>it.kind==="listen-paper").reduce((m,it)=>m+it.questions.length,0),0);const stored=storeBuilt(set,draft);if(!stored){toast("This browser could not store the test");return}S.editing=null;render();toast(stored==="stripped"?"Saved. The audio file was too large for this browser, so use an audio link.":(asked>kept?"Test saved. A listening box without a correct answer was left out.":"Test saved in this browser"));if(t.hasAttribute("data-andpreview"))openPreview(set.id);return}const draft=readEditor(root);if(!draft.title||!draft.qs.length){toast("Add a name and at least one question with two options");return}applyDraft(set,draft);S.editing=null;render();toast("Set saved in this browser");return}
   if(t.hasAttribute("data-downloadsets")){
     const baked=(window.TK_SETS||[]).concat(S.added||[]).map(raw=>{const set=viewSet(raw);const paper=S.custom&&S.custom[raw.id]?S.custom[raw.id]:raw.paper||null;return Object.assign({},raw,{title:set.title,access:set.access,price:set.price,useBase:!!(raw.useBase&&!(S.custom&&S.custom[raw.id])),paper})});
     const blob=new Blob([JSON.stringify(baked,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="testkaro-sets.json";a.click();toast("Downloaded testkaro-sets.json. This browser already has your edits.");return}
@@ -1721,7 +1744,8 @@ document.addEventListener("click",e=>{
   if(t.hasAttribute("data-savepacks")){document.querySelectorAll("[data-pf]").forEach(inp=>{const[id,f]=inp.dataset.pf.split(":");const p=pk(id);if(!p)return;p[f]=f==="name"?inp.value:Math.max(1,+inp.value||1)});saveDesk();toast("Prices saved on this browser. The packs on the site use these prices.");return}
 });
 document.addEventListener("change",e=>{
-  if(e.target.dataset.audioseek!=null&&S.test&&S.test.deck){const t=+e.target.value;S.test.deck.t=t;if(S.test.deck.on)playDeck(t);else paintDeck();return}
+  if(e.target.dataset.audioseek!=null&&S.test&&S.test.deck){const at=+e.target.value;S.test.deck.t=at;if(S.test.deck.el){try{S.test.deck.el.currentTime=at}catch(err){}}if(S.test.deck.on)playDeck(at);else paintDeck();return}
+  if(e.target.dataset.audiofile&&e.target.files&&e.target.files[0]){const file=e.target.files[0];const task=e.target.closest("[data-task]");if(!task)return;if(file.size>700000){toast("That audio is too long for this browser. Paste a link instead.");e.target.value="";return}const r=new FileReader();r.onload=()=>{S.audioFiles=S.audioFiles||{};S.audioFiles[task.dataset.audiokey]=String(r.result||"");const state=task.querySelector("[data-audiostate]");if(state)state.textContent="Audio file attached"};r.readAsDataURL(file);return}
   if(e.target.dataset.mkey){toggleSet(e.target.dataset.mkey,+e.target.dataset.multi,e.target.dataset.cap?+e.target.dataset.cap:0);return}
   if(e.target.dataset.fkey!=null&&e.target.dataset.oi!=null){if(S.test&&S.test.mock&&S.test.mock.flow)captureFlow();S.test.ans[e.target.dataset.fkey]=+e.target.dataset.oi;render();return}
   if(e.target.dataset.bkey!=null){S.test.ans[e.target.dataset.bkey+":b:"+e.target.dataset.bi]=+e.target.value;return}

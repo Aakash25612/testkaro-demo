@@ -1,6 +1,9 @@
 /* Full-length test player. Papers live in full.js. */
 function stopFlowMedia(){
-  if(S.test && S.test.deck) S.test.deck.on = false;
+  if(S.test && S.test.deck){
+    S.test.deck.on = false;
+    if(S.test.deck.el){ try{ S.test.deck.el.pause(); }catch(e){} }
+  }
   if(window.speechSynthesis) window.speechSynthesis.cancel();
   if(S.hearTimer){ clearTimeout(S.hearTimer); S.hearTimer = null; }
   if(S.recTick){ clearInterval(S.recTick); S.recTick = null; }
@@ -99,15 +102,57 @@ function speechSeconds(text){
   const w = (String(text || "").trim().match(/\S+/g) || []).length;
   return Math.max(8, Math.round(w / 2.2));
 }
+function mediaUrl(item){
+  const u = item && item.audioUrl;
+  if(typeof u !== "string" || !u) return "";
+  if(u.indexOf("data:audio/") === 0 || /^https?:\/\//i.test(u)) return u;
+  return "";
+}
 function ensureDeck(item){
   const T = S.test, key = flowKey();
   if(!T.deck || T.deck.key !== key){
-    const clips = (item.sections || []).map(s => ({ audio: s.audio || "", dur: speechSeconds(s.audio) }));
-    let at = 0;
-    clips.forEach(c => { c.start = at; at += c.dur; });
-    T.deck = { key, clips, total: at || 1, t: 0, on: false, vol: 1, utt: null };
+    const file = mediaUrl(item);
+    if(file){
+      T.deck = { key, clips: [], total: item.audioSeconds || 30, t: 0, on: false, vol: 1, utt: null, file, el: null };
+    } else {
+      const clips = (item.sections || []).map(s => ({ audio: s.audio || "", dur: speechSeconds(s.audio) }));
+      let at = 0;
+      clips.forEach(c => { c.start = at; at += c.dur; });
+      T.deck = { key, clips, total: at || 1, t: 0, on: false, vol: 1, utt: null, file: "", el: null };
+    }
   }
   return T.deck;
+}
+function playFile(deck, fromTime){
+  if(!deck.el){
+    const el = new Audio(deck.file);
+    deck.el = el;
+    el.preload = "metadata";
+    el.addEventListener("loadedmetadata", () => {
+      if(!S.test || S.test.deck !== deck || !isFinite(el.duration)) return;
+      deck.total = Math.max(1, Math.round(el.duration));
+      const seek = document.querySelector("[data-audioseek]");
+      if(seek) seek.max = String(deck.total);
+      paintDeck();
+    });
+    el.addEventListener("ended", () => {
+      if(!S.test || S.test.deck !== deck) return;
+      deck.on = false;
+      deck.t = deck.total || deck.t;
+      paintDeck();
+    });
+  }
+  const start = () => {
+    const at = Math.max(0, fromTime == null ? deck.t : fromTime);
+    try{ if(isFinite(deck.el.duration)) deck.el.currentTime = Math.min(at, Math.max(0, deck.el.duration - 0.05)); else deck.el.currentTime = at; }catch(e){}
+    deck.el.volume = deck.vol == null ? 1 : deck.vol;
+    deck.on = true;
+    paintDeck();
+    const played = deck.el.play();
+    if(played && played.catch) played.catch(() => { if(S.test && S.test.deck === deck){ deck.on = false; paintDeck(); } });
+  };
+  if(deck.el.readyState >= 1) start();
+  else deck.el.addEventListener("loadedmetadata", start, { once: true });
 }
 function deckSentences(deck){
   const out = [];
@@ -136,6 +181,7 @@ function playDeck(fromTime){
   const item = currentItem();
   if(!item || item.kind !== "listen-paper" || !S.test) return;
   const deck = ensureDeck(item);
+  if(deck.file){ playFile(deck, fromTime); return; }
   deck.on = false;
   if(window.speechSynthesis) window.speechSynthesis.cancel();
   deck.t = Math.max(0, Math.min(deck.total, fromTime == null ? deck.t : fromTime));
@@ -168,6 +214,11 @@ function toggleDeck(){
   const item = currentItem();
   if(!item || item.kind !== "listen-paper") return;
   const deck = ensureDeck(item);
+  if(deck.file){
+    if(deck.on){ deck.on = false; if(deck.el) deck.el.pause(); paintDeck(); return; }
+    playFile(deck, deck.t >= deck.total ? 0 : deck.t);
+    return;
+  }
   if(deck.on){
     deck.on = false;
     if(window.speechSynthesis && typeof window.speechSynthesis.pause === "function") window.speechSynthesis.pause();
@@ -188,7 +239,8 @@ function cycleVolume(){
   if(!item || item.kind !== "listen-paper") return;
   const deck = ensureDeck(item);
   deck.vol = deck.vol === 1 ? 0.45 : deck.vol > 0 ? 0 : 1;
-  if(deck.on) playDeck(deck.t);
+  if(deck.el) deck.el.volume = deck.vol;
+  if(deck.on && !deck.file) playDeck(deck.t);
   else paintDeck();
 }
 function playItemAudio(item, key){
@@ -258,11 +310,15 @@ function flowTick(){
   const ie = document.getElementById("itimer");
   if(ie && T.itemLeft != null) ie.textContent = fmt(Math.max(0, T.itemLeft));
   if(T.deck && T.deck.on){
-    T.deck.t = Math.min(T.deck.total, T.deck.t + 1);
-    if(T.deck.t >= T.deck.total){
-      T.deck.t = T.deck.total;
-      T.deck.on = false;
-      if(window.speechSynthesis) window.speechSynthesis.cancel();
+    if(T.deck.el){
+      if(!T.deck.el.paused) T.deck.t = T.deck.el.currentTime;
+    } else {
+      T.deck.t = Math.min(T.deck.total, T.deck.t + 1);
+      if(T.deck.t >= T.deck.total){
+        T.deck.t = T.deck.total;
+        T.deck.on = false;
+        if(window.speechSynthesis) window.speechSynthesis.cancel();
+      }
     }
     paintDeck();
   }
@@ -733,11 +789,21 @@ function flowScore(T){
     const o = half(bands.reduce((a, b) => a + b, 0) / bands.length);
     return { score: o, label: "Band " + o.toFixed(1), head: { text: o.toFixed(1), sub: "overall band, out of 9", frac: o / 9 }, parts: partStats.map((ps, i) => ({ label: ps.part.label + " · " + ps.points.toFixed(0) + "/" + ps.max, value: bands[i].toFixed(1), frac: bands[i] / 9 })), essays, review, speakNote: "Speaking is scored from the words in your recording when the marking service replies. It is a practice estimate, not an examiner's score." };
   }
+  if(exam === "gmat" && partStats.length !== 3){
+    const avg = partStats.reduce((a, ps) => a + ps.frac, 0) / (partStats.length || 1);
+    const tot = Math.min(805, Math.max(205, Math.round((205 + avg * 600 - 5) / 10) * 10 + 5));
+    return { score: tot, label: String(tot), head: { text: String(tot), sub: "total, on the 205–805 scale", frac: (tot - 205) / 600 }, parts: partStats.map(ps => ({ label: ps.part.label + " · " + ps.points.toFixed(0) + "/" + ps.max, value: Math.round(60 + 30 * ps.frac), frac: ps.frac })), essays, review };
+  }
   if(exam === "gmat"){
     const sc = ps => Math.round(60 + 30 * ps.frac);
     const qs = sc(partStats[0]), vs = sc(partStats[1]), ds = sc(partStats[2]);
     const tot = Math.min(805, Math.max(205, Math.round((205 + (qs + vs + ds - 180) / 90 * 600 - 5) / 10) * 10 + 5));
     return { score: tot, label: String(tot), head: { text: String(tot), sub: "total, on the 205–805 scale", frac: (tot - 205) / 600 }, parts: [{ label: "Quantitative · " + partStats[0].points.toFixed(0) + "/" + partStats[0].max, value: qs, frac: (qs - 60) / 30 }, { label: "Verbal · " + partStats[1].points.toFixed(0) + "/" + partStats[1].max, value: vs, frac: (vs - 60) / 30 }, { label: "Data Insights · " + partStats[2].points.toFixed(0) + "/" + partStats[2].max, value: ds, frac: (ds - 60) / 30 }], essays, review };
+  }
+  if(exam === "gre" && partStats.length < 5){
+    const avg = partStats.reduce((a, ps) => a + ps.frac, 0) / (partStats.length || 1);
+    const scaled = Math.round(130 + 40 * avg);
+    return { score: scaled, label: String(scaled), head: { text: String(scaled), sub: "practice section, on the 130–170 scale", frac: (scaled - 130) / 40 }, parts: partStats.map(ps => ({ label: ps.part.label + " · " + ps.points.toFixed(0) + "/" + ps.max, value: Math.round(130 + 40 * ps.frac), frac: ps.frac })), essays, review };
   }
   if(exam === "gre"){
     const v = (partStats[1].points + partStats[2].points) / (partStats[1].max + partStats[2].max);

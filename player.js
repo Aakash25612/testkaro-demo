@@ -497,6 +497,17 @@ function toggleSet(key, index, cap){
     if(cap && arr.length >= cap) arr.shift();
     arr.push(index);
   }
+  const item = S.test && S.test.mock && S.test.mock.flow ? currentItem() : null;
+  if(item && item.kind === "read-paper"){
+    document.querySelectorAll("[data-mkey]").forEach(inp => {
+      if(inp.dataset.mkey !== key) return;
+      const on = arr.includes(+inp.dataset.multi);
+      inp.checked = on;
+      const lab = inp.closest(".opt");
+      if(lab) lab.classList.toggle("sel", on);
+    });
+    return;
+  }
   render();
 }
 function recPanel(key){
@@ -584,6 +595,52 @@ function listenPaperBody(item, key){
   }).join("");
   return listenPlayerBar(item) + sections;
 }
+function readSlot(key, i, n){
+  const val = esc(S.test.essay[key + ":q:" + i] || "");
+  return `<span class="rslot"><b>${n}</b><input class="rblank" type="text" data-write="${key}:q:${i}" value="${val}" aria-label="Question ${n}" autocomplete="off"></span>`;
+}
+function readPaperBody(item, key){
+  let qi = 0;
+  const pass = `<article class="readpass"><h2>${esc(item.title || "Reading")}</h2>${(item.paras || []).map(p => `<p>${p.id ? `<b class="plabel">${esc(p.id)}</b>` : ""}${esc(p.text)}</p>`).join("")}</article>`;
+  const blocks = (item.blocks || []).map(block => {
+    const qs = block.questions || [];
+    if(!qs.length) return "";
+    const head = `<p class="kicker">Questions ${qs[0].n}–${qs[qs.length - 1].n}</p><p class="rinstruct">${esc(block.instruction || "")}</p>`;
+    if(block.type === "pick"){
+      const picked = S.test.multi[key + ":pick:" + block.id] || [];
+      qi += qs.length;
+      return `<section class="rblock">${head}<p><b>${esc(block.prompt || "")}</b></p><div class="opts">${block.options.map((o, oi) => `<label class="opt ${picked.includes(oi) ? "sel" : ""}"><input type="checkbox" data-mkey="${key}:pick:${block.id}" data-multi="${oi}" data-cap="${block.limit || qs.length}" ${picked.includes(oi) ? "checked" : ""}><span>${esc(o)}</span></label>`).join("")}</div></section>`;
+    }
+    if(block.type === "gap"){
+      const para = qs.map(q => {
+        const i = qi++;
+        return `${esc(q.before || "")} ${readSlot(key, i, q.n)} ${esc(q.after || "")}`;
+      }).join(" ");
+      return `<section class="rblock">${head}${block.lead ? `<h3>${esc(block.lead)}</h3>` : ""}<p class="summarybox">${para}</p></section>`;
+    }
+    if(block.type === "head"){
+      const rows = qs.map(q => {
+        const i = qi++;
+        const cur = S.test.ans[key + ":q:" + i];
+        return `<label class="f"><span>Paragraph ${esc(q.para)}</span><select data-hkey="${key}:q:${i}" aria-label="Heading for paragraph ${esc(q.para)}"><option value="" ${cur == null ? "selected" : ""}>Choose a heading</option>${(q.options || []).map((o, oi) => `<option value="${oi}" ${cur === oi ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`;
+      }).join("");
+      return `<section class="rblock">${head}${block.example ? `<p class="muted">Example: ${esc(block.example)}</p>` : ""}<div class="hlist">${(block.headings || []).map(h => `<p>${esc(h)}</p>`).join("")}</div>${rows}</section>`;
+    }
+    const rows = qs.map(q => {
+      const i = qi++;
+      const qk = key + ":q:" + i;
+      const picked = S.test.ans[qk];
+      return `<div class="f"><span><b>${q.n}</b> ${esc(q.prompt)}</span><div class="opts">${(q.options || []).map((o, oi) => `<label class="opt ${picked === oi ? "sel" : ""}"><input type="radio" name="rq${qk}" data-fkey="${qk}" data-oi="${oi}" ${picked === oi ? "checked" : ""}><span>${esc(o)}</span></label>`).join("")}</div></div>`;
+    }).join("");
+    return `<section class="rblock">${head}${rows}</section>`;
+  }).join("");
+  return `<div class="readpaper">${pass}<div class="readqs">${blocks}</div></div>`;
+}
+function writeSplit(item, key){
+  const min = item.min || 1;
+  const posts = item.posts ? `<div class="posts">${item.posts.map((p, i) => `<div class="post ${i === 0 ? "prof" : ""}"><b>${esc(p.who)}</b>${esc(p.text)}</div>`).join("")}</div>` : "";
+  return `<div class="readpaper writepaper"><article class="readpass"><p class="kicker">${esc(item.task)}</p>${item.chart ? chartSVG(item.chart) : ""}${posts}<h2>${esc(item.prompt || item.audio || "")}</h2><p class="muted">${esc(item.hint || "The task stays on this side. Write on the right.")}</p></article><div class="readqs"><p class="kicker">Your answer</p><p class="rinstruct">${item.max ? "Write " + min + "–" + item.max + " words." : "Write at least " + min + " words."}</p>${answerField(key, "Write your answer here", true)}<div class="wc"><span data-wc="${key}">${words(S.test.essay[key])} words</span></div></div></div>`;
+}
 function flowIntro(){
   const T = S.test, m = T.mock, e = EXAMS[T.exam];
   const total = m.parts.reduce((n, p) => n + unitCount(p.items), 0);
@@ -639,9 +696,9 @@ function flowRoom(){
   } else if(item.kind === "listen-speak"){
     body = `<p class="kicker">${esc(item.task)}</p><p class="muted">${esc(item.hint || "Listen, then record your answer.")}</p>${recPanel(key)}${item.answers ? answerField(key, "Or type the short answer") : ""}<p id="transcript" hidden>${esc(item.audio || "")}</p>`;
   } else if(item.kind === "write" || item.kind === "listen-write"){
-    body = `<p class="kicker">${esc(item.task)}</p>${item.chart ? chartSVG(item.chart) : ""}${item.audio ? `<p class="muted">${esc(item.prompt || "Write what you heard.")}</p>` : `<h2>${esc(item.prompt || "")}</h2>`}
-      ${item.posts ? `<div class="posts">${item.posts.map((p, i) => `<div class="post ${i === 0 ? "prof" : ""}"><b>${esc(p.who)}</b>${esc(p.text)}</div>`).join("")}</div>` : ""}
-      ${answerField(key, "Your answer", true)}<div class="wc"><span data-wc="${key}">${words(T.essay[key])} words</span><span>${item.max ? item.min + "–" + item.max + " words" : "At least " + (item.min || 1) + " words"}</span></div><p class="muted">${esc(item.hint || "Submit the test and this writing is sent for an AI practice score.")}</p>`;
+    body = writeSplit(item, key);
+  } else if(item.kind === "read-paper"){
+    body = readPaperBody(item, key);
   } else if(item.kind === "listen-paper"){
     body = listenPaperBody(item, key);
   } else if(item.kind === "sheet"){
@@ -664,11 +721,12 @@ function flowRoom(){
   }
   const side = passage ? `<div class="flowcard"><span class="kicker">Passage</span>${passage.title ? `<h2>${esc(passage.title)}</h2>` : ""}${(passage.paras || []).map(p => `<p>${esc(p)}</p>`).join("")}</div>` : "";
   const paper = item.kind === "listen-paper";
+  const reading = item.kind === "read-paper";
   const audioBtns = paper
     ? `<button class="btn ghost sm" type="button" data-showtext>Audio did not play</button>`
     : item.audio ? `<button class="btn ghost sm" type="button" data-replay>Play recording</button>${waitsForAudio(item) || item.kind === "sheet" ? `<button class="btn ghost sm" type="button" data-showtext>Audio did not play</button>` : ""}` : "";
-  const crumb = paper ? `${part.label} · Questions 1–${item.questions.length}` : `${part.label} · ${T.ii + 1}/${part.items.length}`;
-  const palette = paper ? "" : `<div class="palette">${part.items.map((it, idx) => `<button type="button" data-jump="${idx}" class="${idx === T.ii ? "on" : ""}" style="width:auto;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:${idx === T.ii ? "var(--ink)" : "#fff"};color:${idx === T.ii ? "#fff" : "inherit"}">${idx + 1}</button>`).join("")}</div>`;
+  const crumb = paper ? `${part.label} · Questions 1–${item.questions.length}` : reading ? `${part.label} · Questions ${item.questions[0].n}–${item.questions[item.questions.length - 1].n}` : `${part.label} · ${T.ii + 1}/${part.items.length}`;
+  const palette = paper || reading ? "" : `<div class="palette">${part.items.map((it, idx) => `<button type="button" data-jump="${idx}" class="${idx === T.ii ? "on" : ""}" style="width:auto;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:${idx === T.ii ? "var(--ink)" : "#fff"};color:${idx === T.ii ? "#fff" : "inherit"}">${idx + 1}</button>`).join("")}</div>`;
   return `<div class="troom"><div class="tbar"><div class="wrap">
       <div class="logo">${LOGO}<span class="muted" style="font-weight:700;font-size:14px">${esc(T.mock.title)}</span></div>
       <span class="pill">${esc(crumb)}</span>
@@ -726,6 +784,32 @@ function gradeItem(item, key, T){
     const frac = setFrac(item.wrong, T.multi[key] || []);
     return { points: frac, max: 1, ok: frac === 1, right: item.wrong.map(i => item.words[i]).join(", "), yours: (T.multi[key] || []).map(i => item.words[i]).join(", ") || "—" };
   }
+  if(item.kind === "read-paper"){
+    const subs = [];
+    const seen = {};
+    item.questions.forEach((q, i) => {
+      const qk = key + ":q:" + i;
+      if(q.type === "gap"){
+        const yours = T.essay[qk] || "";
+        subs.push({ ok: looseOk(q.answers, yours), q: q.n + ". " + q.prompt, right: q.answers[0], yours });
+      } else if(q.type === "pick"){
+        if(seen[q.pick]) return;
+        seen[q.pick] = true;
+        const picked = (T.multi[key + ":pick:" + q.pick] || []).slice(0, q.limit || q.answers.length);
+        const got = new Set(picked);
+        const yours = picked.map(ix => q.options[ix]).join("; ");
+        q.answers.forEach((ans, si) => {
+          const row = item.questions.find(x => x.pick === q.pick && x.slot === si);
+          subs.push({ ok: got.has(ans), q: (row ? row.n : q.n) + ". " + q.options[ans], right: q.options[ans], yours: si === 0 ? yours : (got.has(ans) ? "Chosen" : "Not chosen") });
+        });
+      } else {
+        const picked = T.ans[qk];
+        subs.push({ ok: picked === q.answer, q: q.n + ". " + (q.prompt || ""), right: q.options[q.answer], yours: picked == null ? "" : q.options[picked] });
+      }
+    });
+    const hit = subs.filter(s => s.ok).length;
+    return { points: hit, max: subs.length, ok: hit === subs.length, right: hit + " / " + subs.length, yours: "", subs };
+  }
   if(item.kind === "sheet" || item.kind === "listen-paper"){
     const subs = item.questions.map((q, i) => {
       const qk = key + ":q:" + i;
@@ -776,7 +860,7 @@ function flowScore(T){
   });
   const essays = [];
   partStats.forEach(ps => ps.rows.forEach(r => { if(r.g.write) essays.push(Object.assign({ label: r.item.task }, r.g.write)); }));
-  const oneRow = (ok, title, right, yours) => `<div><span class="pill ${ok ? "good" : "bad"}">${ok ? "✓" : "✗"}</span><span style="min-width:0;white-space:normal"><b>${esc(title)}</b><br><span class="muted">Answer: ${esc(right || "—")}${yours ? " · Yours: " + esc(yours) : ""}</span></span></div>`;
+  const oneRow = (ok, title, right, yours) => `<div><span class="pill ${ok ? "good" : "bad"}">${ok ? "✓" : "✗"}</span><span style="min-width:0;white-space:normal"><b>${esc(title)}</b><br><span class="muted">Correct answer: ${esc(right || "—")}${yours ? " · Your answer: " + esc(yours) : ""}</span></span></div>`;
   const review = partStats.map(ps => `<details class="card" ${ps === partStats[0] ? "open" : ""}><summary>${esc(ps.part.label)} · ${ps.points.toFixed(1)} / ${ps.max}</summary><div class="review">${ps.rows.map(r => r.g.subs ? r.g.subs.map(s => oneRow(s.ok, s.q, s.right, s.yours)).join("") : oneRow(r.g.ok, r.item.task + (r.item.q ? " · " + r.item.q : ""), r.g.right, r.g.yours)).join("")}</div></details>`).join("");
   const exam = T.exam;
   if(exam === "pte"){

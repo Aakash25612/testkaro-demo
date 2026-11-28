@@ -4,6 +4,7 @@
 */
 const fs = require("fs");
 const path = require("path");
+const { ieltsReading } = require("./ielts-reading");
 
 function words(s) { return (String(s).trim().match(/\S+/g) || []).length; }
 function mcq(task, q, correct, wrongs, extra) {
@@ -557,61 +558,6 @@ function ieltsListening(n) {
   return [{ kind: "listen-paper", task: "Listening", sections, questions }];
 }
 
-function ieltsReading(n) {
-  const topics = [
-    ["Night buses and late workers", "Several cities now run buses after the last train so hospital staff and airport workers can get home. A review counted passengers for a year.", "The buses were fullest after midnight on Fridays and nearly empty on Tuesdays.", "The city kept the Friday service and cut the Tuesday trips, rather than funding every night.", "Drivers were also asked to call out each stop, because night platforms were poorly signed.", "Friday", "Tuesday", "call out each stop", "The buses were empty after midnight on Fridays."],
-    ["Fines in a university library", "The library stopped charging a daily fine for ordinary course books and watched what happened over the next year.", "More of those books came back, and staff spent less time on payment disputes.", "Rare journals still carry a fine, because they cannot be replaced quickly.", "A message now goes out the morning after a book is late, before any journal fine is discussed.", "course books", "rare journals", "the next morning", "Ordinary course books still have a daily fine."],
-    ["A vocabulary app and a teacher", "Beginners at a college used a vocabulary app for ten minutes a day for six weeks. A second class used only the textbook.", "The app group recognised more words at the end of the six weeks.", "The app did not help them speak any faster.", "Teachers said speaking still needed a person on the other side of the conversation.", "the app group", "speaking speed", "a person to answer", "The textbook group recognised more words than the app group."],
-    ["Licensed street food", "The council licensed street-food stalls and made gloves and clean water a condition of the licence.", "Complaints about illness fell over the following summer.", "Prices rose slightly, and regular customers said they would pay more for a stall that looked clean.", "The council did not claim that every stall in the city had joined the scheme.", "illness complaints", "prices", "a clean stall", "Complaints about illness rose after the licence."],
-    ["Free evenings at a museum", "The city museum opened free on the first Thursday evening of each month and compared the audience with the usual weekend.", "Visits from people under 30 rose, while weekend numbers stayed about the same.", "The free slots were full by 6 pm, so a booking page was added.", "The booking page was meant to stop the galleries becoming too crowded, not to end the free evening.", "people under 30", "weekend numbers", "6 pm", "Weekend visitor numbers fell sharply."]
-  ];
-  const t = topics[n - 1];
-  function passage(title, a, b, c, d, trueBit, falseBit, ngLine, typeQ, typeA) {
-    const paras = [a, b, c, d];
-    const passage = { title, paras };
-    const items = [];
-    items.push(mcq("Reading", "What is the passage mainly about?", title, ["A recipe for a new exam", "A history of aviation", "A list of train times in another country"], { passage, group: title }));
-    items.push(mcq("Reading", "Which detail is stated?", b.replace(/\.$/, ""), [falseBit, "The passage says the opposite happened.", "No numbers or results are given."], { group: title }));
-    items.push(mcq("Reading", "Which action followed the result?", c.replace(/\.$/, ""), ["The project was cancelled with no replacement.", "The building was sold.", "The staff refused to keep records."], { group: title }));
-    items.push(mcq("Reading", "What extra point does the last paragraph add?", d.replace(/\.$/, ""), ["It repeats the first sentence only.", "It introduces an unrelated sport.", "It says the study never happened."], { group: title }));
-    items.push(mcq("Reading", "Which statement is the best summary?", a.split(". ")[0] + ".", ["The text is a complaint about the weather.", "The text is a timetable for a single bus.", "The text is an advertisement for shoes."], { group: title }));
-    const tf = (q, aIndex) => ({ kind: "single", task: "True / False / Not given", group: title, q, options: ["True", "False", "Not given"], answer: aIndex });
-    items.push(tf("The passage supports this statement: " + trueBit + ".", 0));
-    items.push(tf("The passage supports this statement: " + falseBit + ".", 1));
-    items.push(tf("The passage gives this information: " + ngLine, 2));
-    items.push(tf("The passage supports this statement: " + b.replace(/\.$/, "") + ".", 0));
-    items.push({ kind: "type", task: "Reading completion", group: title, q: typeQ, answers: typeA });
-    items.push({ kind: "type", task: "Reading completion", group: title, q: "Which word or time completes the result in the passage? Use a word from the text.", answers: [typeA[0]] });
-    items.push(mcq("Reading", "The writer's purpose is to", "report what changed and what the evidence showed", ["tell a fictional story", "give a recipe", "advertise a product"], { group: title }));
-    items.push(mcq("Reading", "A careful reader can conclude that the decision was based on", "the result described in the passage", ["a guess with no review", "a rule from another country that is not mentioned", "the weather alone"], { group: title }));
-    return items;
-  }
-  const p1 = passage(t[0], t[1], t[2], t[3], t[4], t[2], t[8], "The passage states the exact ticket price in rupees.", "Which group or day is named as the busy one?", [t[5]]);
-  const alt = [
-    ["Second look at the same programme", "A later review asked whether the first change had lasted.", "The later review found the main result still held a year on.", "Managers kept the rule and published the figures on a board.", "They did not extend the claim to every building in the city.", "the result still held", "the result had reversed everywhere", "the names of all the managers", "a year"],
-    ["Who used the service", "Counters and a short survey were used together.", "The busiest users were not the group planners had first expected.", "A small change in the offer brought those users back a second time.", "The survey did not ask about holidays abroad.", "not the group first expected", "the first guess was exactly right", "the holiday destinations of the users", "a survey"],
-    ["The limit of the finding", "The team wrote down what the change did not do.", "One skill improved, and another skill did not.", "They kept a human role where the tool could not answer back.", "The report does not rank the tool against every app on the market.", "one skill improved", "every skill improved equally", "the price of every competing app", "a person"]
-  ][ (n - 1) % 3 ];
-  const p2 = passage(alt[0] + " · " + t[0], alt[1], alt[2], alt[3], alt[4], alt[2], alt[3].replace("kept", "cancelled").replace("brought", "banned"), "The passage names the programme budget in rupees.", "What period or method does the passage name?", [alt[8] || "a year"]);
-  const p3spec = [
-    "A practical conclusion",
-    "The final section turns the finding into a rule of thumb for the next term.",
-    "The writers say a small, measured change is safer than a promise of a perfect score.",
-    "They ask the academy to publish the practice result beside the method, so a later group can compare.",
-    "They do not claim the practice score is an official exam result.",
-    "a small measured change",
-    "a promise of a perfect official score",
-    "the name of the exam marker",
-    "practice"
-  ];
-  const p3 = passage(p3spec[0], p3spec[1], p3spec[2], p3spec[3], p3spec[4], p3spec[2], p3spec[5] === "x" ? "no" : "The writers promise a perfect official score.", "The passage names the marker of the official exam.", "Which kind of result do they refuse to claim?", ["official", "an official exam result", "practice"]);
-  const items = p1.concat(p2).concat(p3);
-  items.push(mcq("Reading", "The three passages are best used as", "evidence for a practice answer, not as an official score", ["a replacement for the official exam", "a recipe", "a train timetable"], { group: p3[0].group || "Reading" }));
-  while (items.length > 40) items.pop();
-  if (items.length !== 40) throw new Error("reading count " + items.length);
-  return items.slice(0, 40);
-}
-
 function ieltsPaper(n) {
   const c = CENTRES[n - 1];
   const listening = ieltsListening(n);
@@ -647,7 +593,7 @@ function ieltsPaper(n) {
     note: "A full Academic practice test: Listening about 30 minutes, Reading 60, Writing 60, Speaking about 14. Listening is one page: the player stays with the form, and every blank is a box. Speaking uses your microphone. The band is a practice estimate, not an official IELTS result.",
     parts: [
       { id: "listening", label: "Listening", minutes: 32, intro: "One recording. All 40 questions stay on this page. Type an answer in every numbered box.", items: listening },
-      { id: "reading", label: "Reading", minutes: 60, intro: "Three passages, 40 questions. The passage stays beside each question.", items: reading },
+      { id: "reading", label: "Reading", minutes: 60, intro: "Three long passages, 40 questions. The passage stays beside the questions. Where you see a line, type the missing words. Submit shows the correct answer next to yours.", items: reading },
       { id: "writing", label: "Writing", minutes: 60, intro: "Task 1 then Task 2. Each task has its own timer inside the 60 minutes.", items: writing },
       { id: "speaking", label: "Speaking", minutes: 16, intro: "Part 1, a cue card, then Part 3. Record each answer.", items: speaking }
     ]
@@ -1113,6 +1059,13 @@ function assertPaper(paper, checks) {
       if (item.kind === "pick2" && item.answers.length !== 2) throw new Error("pick2");
       if (item.kind === "reorder" && item.answer.length !== item.paras.length) throw new Error("reorder");
       if ((item.kind === "speak" || item.kind === "listen-speak" || item.kind === "chart-speak") && !(item.seconds > 0)) throw new Error("speak timer");
+      if (item.kind === "read-paper") {
+        if (!item.paras || !item.paras.length || !item.questions || !item.questions.length) throw new Error("empty reading");
+        item.questions.forEach(q => {
+          if ((q.type === "mcq" || q.type === "tfng" || q.type === "ynng" || q.type === "head") && (q.answer < 0 || q.answer >= (q.options || []).length)) throw new Error("reading choice");
+          if (q.type === "gap" && (!q.answers || !q.answers.length)) throw new Error("reading blank");
+        });
+      }
       if (item.kind === "sheet" || item.kind === "listen-paper") {
         if (!item.questions || !item.questions.length) throw new Error("empty sheet");
         item.questions.forEach(q => {
@@ -1160,7 +1113,8 @@ for (let n = 1; n <= 5; n++) {
   const ielts = ieltsPaper(n);
   const lq = ielts.parts[0].items.reduce((sum, it) => sum + it.questions.length, 0);
   const rc = ielts.parts[1].items.length;
-  if (ielts.parts[0].items.length !== 1 || lq !== 40 || rc !== 40) throw new Error("IELTS " + lq + " " + rc);
+  const rq = ielts.parts[1].items.reduce((sum, it) => sum + (it.questions ? it.questions.length : 1), 0);
+  if (ielts.parts[0].items.length !== 1 || lq !== 40 || rc !== 3 || rq !== 40) throw new Error("IELTS " + lq + " " + rc + " " + rq);
   const gt = ieltsGeneral(n);
   if (ielts.parts[2].items.length !== 2 || ielts.parts[3].items.length !== 9) throw new Error("IELTS skills");
   const gmat = gmatPaper(n);

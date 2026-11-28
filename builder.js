@@ -112,9 +112,206 @@ function keepTask(item){
     <textarea data-keep hidden>${esc(JSON.stringify(item))}</textarea>
   </div>`;
 }
+function readParaText(item){
+  return (item && item.paras || []).map(p => (p.id ? p.id + " " : "") + p.text).join("\n\n");
+}
+function readGapRow(q){
+  return `<div class="blankrow" data-rq>
+    <input data-rbefore value="${esc(q && q.before || "")}" placeholder="Words before the box">
+    <input data-rafter value="${esc(q && q.after || "")}" placeholder="Words after the box">
+    <input data-ranswers value="${esc(acceptedText(q && q.answers))}" placeholder="Correct word. Use | for another">
+    <button type="button" class="btn ghost sm" data-delrq>Remove</button>
+  </div>`;
+}
+function readMcqRow(q){
+  const opts = q && q.options && q.options.length ? q.options : ["", "", "", ""];
+  return `<div class="qedit" data-rq>
+    <div class="qtop"><b>Question</b><button type="button" class="btn ghost sm" data-delrq>Remove</button></div>
+    <input data-rprompt value="${esc(q && q.prompt || "")}" placeholder="Question">
+    <div class="opts">${opts.map(o => `<input data-ropt value="${esc(o)}" placeholder="Option, starting with A, B, C or D">`).join("")}</div>
+    <label class="f">Correct option (1 is the first)<input data-ranswer type="number" min="1" value="${((q && q.answer) || 0) + 1}"></label>
+  </div>`;
+}
+function readJudgeRow(q){
+  const a = q && q.answer || 0;
+  return `<div class="blankrow" data-rq>
+    <input data-rprompt value="${esc(q && q.prompt || "")}" placeholder="Statement">
+    <select data-ranswer aria-label="Correct answer">
+      <option value="0" ${a === 0 ? "selected" : ""}>True / Yes</option>
+      <option value="1" ${a === 1 ? "selected" : ""}>False / No</option>
+      <option value="2" ${a === 2 ? "selected" : ""}>Not given</option>
+    </select>
+    <button type="button" class="btn ghost sm" data-delrq>Remove</button>
+  </div>`;
+}
+function readHeadRow(q){
+  return `<div class="blankrow" data-rq>
+    <input data-rpara value="${esc(q && q.para || "")}" placeholder="Paragraph letter, such as B">
+    <input data-ranswer type="number" min="1" value="${((q && q.answer) || 0) + 1}" aria-label="Heading number">
+    <button type="button" class="btn ghost sm" data-delrq>Remove</button>
+  </div>`;
+}
+function emptyReadBlock(type){
+  if(type === "mcq") return { type, instruction: "Choose the correct letter, A, B, C or D.", questions: [{ prompt: "", options: ["", "", "", ""], answer: 0 }] };
+  if(type === "tfng") return { type, instruction: "Write TRUE, FALSE, or NOT GIVEN.", questions: [{ prompt: "", answer: 0 }] };
+  if(type === "ynng") return { type, instruction: "Write YES, NO, or NOT GIVEN.", questions: [{ prompt: "", answer: 0 }] };
+  if(type === "head") return { type, instruction: "Choose the correct heading for each paragraph.", headings: ["i ", "ii "], example: "", questions: [{ para: "B", answer: 0 }] };
+  if(type === "pick") return { type, instruction: "Choose the letters that match. The answers may be in any order.", prompt: "Which of these are reported by the writer?", options: ["A ", "B ", "C "], answers: [0], limit: 1 };
+  return { type: "gap", lead: "", instruction: "Complete the summary below. Choose ONE WORD ONLY from the passage for each answer.", questions: [{ before: "", after: "", answers: [] }] };
+}
+function readBlock(block){
+  const type = block && block.type || "gap";
+  const names = { mcq: "Multiple choice", tfng: "True / False / Not given", ynng: "Yes / No / Not given", gap: "Summary with boxes", head: "Matching headings", pick: "Choose several letters" };
+  let body = "";
+  if(type === "gap"){
+    body = `<label class="f">Summary title<input data-rlead value="${esc(block && block.lead || "")}" placeholder="Shown above the summary"></label>
+      <div data-rqs>${(block.questions || [{}]).map(readGapRow).join("")}</div>
+      <button type="button" class="btn ghost sm" data-addrq="gap">Add a box</button>`;
+  } else if(type === "mcq"){
+    body = `<div data-rqs>${(block.questions || [{}]).map(readMcqRow).join("")}</div><button type="button" class="btn ghost sm" data-addrq="mcq">Add a question</button>`;
+  } else if(type === "tfng" || type === "ynng"){
+    body = `<div data-rqs>${(block.questions || [{}]).map(readJudgeRow).join("")}</div><button type="button" class="btn ghost sm" data-addrq="${type}">Add a statement</button>`;
+  } else if(type === "head"){
+    body = `<label class="f">Headings, one on each line<textarea data-rheads rows="5">${esc((block.headings || []).join("\n"))}</textarea></label>
+      <label class="f">Example, shown but not marked<input data-rexample value="${esc(block.example || "")}" placeholder="Paragraph A — iv"></label>
+      <div data-rqs>${(block.questions || [{}]).map(readHeadRow).join("")}</div>
+      <button type="button" class="btn ghost sm" data-addrq="head">Add a paragraph</button>`;
+  } else {
+    body = `<label class="f">The question<input data-rprompt value="${esc(block.prompt || "")}"></label>
+      <label class="f">Choices, one on each line<textarea data-roptions rows="6">${esc((block.options || []).join("\n"))}</textarea></label>
+      <label class="f">How many should the student choose?<input data-rlimit type="number" min="1" value="${block.limit || (block.answers || []).length || 5}"></label>
+      <label class="f">Correct choices, as letters or line numbers<input data-rletters value="${esc((block.answers || []).map(i => String.fromCharCode(65 + i)).join(", "))}" placeholder="A, C, F"></label>`;
+  }
+  return `<div class="block" data-rblock data-rtype="${type}">
+    <div class="qtop"><b>${names[type] || "Questions"}</b><button type="button" class="btn ghost sm" data-delrblock>Remove</button></div>
+    <label class="f">Instruction<input data-rinstruct value="${esc(block && block.instruction || "")}"></label>
+    ${body}
+  </div>`;
+}
+function readPageTask(item){
+  const blocks = item && item.blocks && item.blocks.length ? item.blocks : [emptyReadBlock("gap")];
+  return `<div class="qedit" data-task="read">
+    <div class="qtop"><b>Reading page</b><button type="button" class="btn ghost sm" data-deltask>Remove</button></div>
+    <p class="muted">The passage stays on the left. A summary on the right uses a numbered box wherever the student should write a word. After submit, the correct word is shown next to theirs.</p>
+    <label class="f">Passage title<input data-ptitle value="${esc(item && item.title || "")}"></label>
+    <label class="f">Passage<textarea data-readpass rows="12" placeholder="A Start each paragraph with its letter.&#10;&#10;B Leave a blank line between paragraphs.">${esc(readParaText(item))}</textarea></label>
+    <label class="f">Upload a text file<input data-readfile type="file" accept=".txt,text/plain"><span class="muted">A .txt file replaces the passage above. Edit it, then save.</span></label>
+    <div data-rblocks>${blocks.map(readBlock).join("")}</div>
+    <div class="row">
+      <button type="button" class="btn ghost sm" data-addrtype="gap">Add a summary</button>
+      <button type="button" class="btn ghost sm" data-addrtype="mcq">Add multiple choice</button>
+      <button type="button" class="btn ghost sm" data-addrtype="tfng">Add true / false / not given</button>
+      <button type="button" class="btn ghost sm" data-addrtype="ynng">Add yes / no / not given</button>
+      <button type="button" class="btn ghost sm" data-addrtype="head">Add matching headings</button>
+      <button type="button" class="btn ghost sm" data-addrtype="pick">Add choose several letters</button>
+    </div>
+  </div>`;
+}
+function parseParas(text){
+  return String(text || "").split(/\n\s*\n/).map(s => s.trim()).filter(Boolean).map((chunk, i) => {
+    const m = chunk.match(/^([A-H])\b[.\s:—-]*/);
+    if(m) return { id: m[1], text: chunk.slice(m[0].length).trim() };
+    return { id: String.fromCharCode(65 + Math.min(i, 25)), text: chunk };
+  }).filter(p => p.text);
+}
+function buildReadPaper(spec){
+  const questions = [];
+  const blocks = spec.blocks.map((block, bi) => {
+    const out = { type: block.type, instruction: block.instruction, id: "b" + bi };
+    if(block.type === "pick"){
+      out.options = block.options;
+      out.answers = block.answers.slice();
+      out.limit = block.limit || block.answers.length;
+      out.prompt = block.prompt;
+      out.questions = block.answers.map((ans, slot) => {
+        const q = { n: 0, type: "pick", pick: out.id, slot, options: out.options, answers: out.answers, limit: out.limit, prompt: block.prompt };
+        questions.push(q);
+        return q;
+      });
+    } else if(block.type === "head"){
+      out.headings = block.headings;
+      out.example = block.example || "";
+      out.questions = block.questions.map(q => {
+        const row = { n: 0, type: "head", para: q.para, options: block.headings, answer: q.answer, prompt: "Paragraph " + q.para };
+        questions.push(row);
+        return row;
+      });
+    } else if(block.type === "gap"){
+      out.lead = block.lead || "";
+      out.questions = block.questions.map(q => {
+        const row = { n: 0, type: "gap", before: q.before || "", after: q.after || "", answers: q.answers, prompt: [q.before, "______", q.after].filter(Boolean).join(" ") };
+        questions.push(row);
+        return row;
+      });
+    } else {
+      const labels = block.type === "tfng" ? ["TRUE", "FALSE", "NOT GIVEN"] : block.type === "ynng" ? ["YES", "NO", "NOT GIVEN"] : null;
+      out.questions = block.questions.map(q => {
+        const row = { n: 0, type: block.type, prompt: q.prompt, options: q.options || labels, answer: q.answer };
+        questions.push(row);
+        return row;
+      });
+    }
+    return out;
+  });
+  let n = 1;
+  questions.forEach(q => { q.n = n++; });
+  return { kind: "read-paper", task: "Reading", title: spec.title, paras: spec.paras, blocks, questions };
+}
+function readRead(task){
+  const title = task.querySelector("[data-ptitle]").value.trim() || "Reading";
+  const paras = parseParas(task.querySelector("[data-readpass]").value);
+  const blocks = [...task.querySelectorAll("[data-rblock]")].map(block => {
+    const type = block.dataset.rtype;
+    const instruction = (block.querySelector("[data-rinstruct]") || {}).value || "";
+    if(type === "pick"){
+      const options = block.querySelector("[data-roptions]").value.split(/\n/).map(s => s.trim()).filter(Boolean);
+      const limit = Math.max(1, +block.querySelector("[data-rlimit]").value || options.length);
+      const answers = block.querySelector("[data-rletters]").value.split(/[^0-9A-Za-z]+/).filter(Boolean).map(tok => /^[A-Za-z]$/.test(tok) ? tok.toUpperCase().charCodeAt(0) - 65 : (+tok) - 1).filter(n => n >= 0 && n < options.length);
+      if(!options.length || !answers.length) return null;
+      return { type, instruction: instruction.trim(), prompt: block.querySelector("[data-rprompt]").value.trim(), options, answers, limit };
+    }
+    if(type === "head"){
+      const headings = block.querySelector("[data-rheads]").value.split(/\n/).map(s => s.trim()).filter(Boolean);
+      const questions = [...block.querySelectorAll("[data-rq]")].map(row => ({
+        para: row.querySelector("[data-rpara]").value.trim().replace(/[^A-Za-z]/g, "").slice(0, 1).toUpperCase(),
+        answer: Math.max(0, (+row.querySelector("[data-ranswer]").value || 1) - 1)
+      })).filter(q => q.para && q.answer < headings.length);
+      if(!headings.length || !questions.length) return null;
+      return { type, instruction: instruction.trim(), headings, example: block.querySelector("[data-rexample]").value.trim(), questions };
+    }
+    if(type === "gap"){
+      const questions = [...block.querySelectorAll("[data-rq]")].map(row => ({
+        before: row.querySelector("[data-rbefore]").value.trim(),
+        after: row.querySelector("[data-rafter]").value.trim(),
+        answers: splitAccepted(row.querySelector("[data-ranswers]").value)
+      })).filter(q => q.answers.length);
+      if(!questions.length) return null;
+      return { type, instruction: instruction.trim(), lead: block.querySelector("[data-rlead]").value.trim(), questions };
+    }
+    if(type === "tfng" || type === "ynng"){
+      const questions = [...block.querySelectorAll("[data-rq]")].map(row => ({
+        prompt: row.querySelector("[data-rprompt]").value.trim(),
+        answer: +row.querySelector("[data-ranswer]").value || 0
+      })).filter(q => q.prompt);
+      if(!questions.length) return null;
+      return { type, instruction: instruction.trim(), questions };
+    }
+    const questions = [...block.querySelectorAll("[data-rq]")].map(row => {
+      const options = [...row.querySelectorAll("[data-ropt]")].map(i => i.value.trim()).filter(Boolean);
+      let answer = (+row.querySelector("[data-ranswer]").value || 1) - 1;
+      if(answer < 0 || answer >= options.length) answer = 0;
+      return { prompt: row.querySelector("[data-rprompt]").value.trim(), options, answer };
+    }).filter(q => q.prompt && q.options.length >= 2);
+    if(!questions.length) return null;
+    return { type: "mcq", instruction: instruction.trim(), questions };
+  }).filter(Boolean);
+  if(!paras.length || !blocks.length) return null;
+  return buildReadPaper({ title, paras, blocks });
+}
 function itemCard(item){
   if(!item) return listenTask(null);
   if(item.kind === "listen-paper") return listenTask(item);
+  if(item.kind === "read-paper") return readPageTask(item);
   if(item.kind === "single") return mcqTask(item);
   if(item.kind === "sheet" && item.questions && item.questions.every(q => !q.options)) return sheetTask(item);
   if(item.kind === "write") return writeTask(item);
@@ -124,7 +321,8 @@ function itemCard(item){
 }
 function partCard(part){
   const items = part && part.items || [];
-  const open = items.length <= 6;
+  const heavy = items.some(it => it && it.kind === "read-paper") && items.length > 1;
+  const open = !heavy && items.length <= 6;
   return `<details class="qedit" data-part ${open ? "open" : ""}>
     <summary>${esc(part && part.label || "Part")} · ${items.length} task${items.length === 1 ? "" : "s"}</summary>
     <div class="partbody">
@@ -137,6 +335,7 @@ function partCard(part){
       <div class="row">
         <button type="button" class="btn ghost sm" data-addtask="listen">Add listening</button>
         <button type="button" class="btn ghost sm" data-addtask="mcq">Add multiple choice</button>
+        <button type="button" class="btn ghost sm" data-addtask="read">Add a reading page</button>
         <button type="button" class="btn ghost sm" data-addtask="sheet">Add a passage</button>
         <button type="button" class="btn ghost sm" data-addtask="short">Add a typed answer</button>
         <button type="button" class="btn ghost sm" data-addtask="write">Add writing</button>
@@ -150,7 +349,7 @@ function emptyListenItem(){
 }
 function starterPaper(kind, title){
   const listen = { id: "listening", label: "Listening", minutes: 30, intro: "Play the recording and type every numbered box.", items: [emptyListenItem()] };
-  const read = { id: "reading", label: "Reading", minutes: 20, intro: "Read the passage, then answer.", items: [{ kind: "single", task: "Multiple choice", q: "", options: ["", "", "", ""], answer: 0, group: "Reading", passage: { title: "", paras: ["Write the passage here."] } }] };
+  const read = { id: "reading", label: "Reading", minutes: 60, intro: "The passage stays on the left. Type one word in each numbered box.", items: [buildReadPaper({ title: "Reading passage", paras: [{ id: "A", text: "Write the passage here. Start the next paragraph with a letter." }], blocks: [emptyReadBlock("gap"), emptyReadBlock("mcq")] })] };
   const write = { id: "writing", label: "Writing", minutes: 40, intro: "Write your answer in the box.", items: [{ kind: "write", task: "Writing", prompt: "", min: 150, seconds: 2400 }] };
   const speak = { id: "speaking", label: "Speaking", minutes: 15, intro: "Press Record and speak.", items: [{ kind: "speak", task: "Speaking", text: "", seconds: 45, prep: 0 }] };
   const map = { listen: [listen], read: [read], write: [write], speak: [speak], mixed: [listen, read, write, speak] };
@@ -177,6 +376,7 @@ function sectionToFlow(paper, title){
 }
 function freshTask(kind){
   if(kind === "listen") return listenTask(emptyListenItem());
+  if(kind === "read") return readPageTask(buildReadPaper({ title: "", paras: [{ id: "A", text: "" }], blocks: [emptyReadBlock("gap")] }));
   if(kind === "mcq") return mcqTask({ q: "", options: ["", "", "", ""], answer: 0, passage: { title: "", paras: [] } });
   if(kind === "sheet") return sheetTask({ passage: { title: "", paras: [] }, questions: [{ prompt: "", answers: [] }] });
   if(kind === "short") return shortTask({ q: "", answers: [] });
@@ -256,6 +456,7 @@ function readTask(task, partLabel){
     try{ return JSON.parse(task.querySelector("[data-keep]").value); }catch(e){ return null; }
   }
   if(kind === "listen") return readListen(task);
+  if(kind === "read") return readRead(task);
   if(kind === "mcq"){
     const options = [...task.querySelectorAll("[data-qo]")].map(i => i.value.trim()).filter(Boolean);
     if(options.length < 2 || !task.querySelector("[data-qt]").value.trim()) return null;
@@ -307,6 +508,13 @@ function readBuilder(root){
     const items = [...partEl.querySelectorAll("[data-task]")].map(task => readTask(task, label)).filter(Boolean);
     return { id: label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "part", label, minutes: Math.max(1, +partEl.querySelector("[data-partmin]").value || 10), intro: partEl.querySelector("[data-partintro]").value.trim(), items };
   }).filter(p => p.items.length);
+  parts.forEach(part => {
+    let n = 1;
+    part.items.forEach(item => {
+      if(!item || item.kind !== "read-paper" || !item.questions) return;
+      item.questions.forEach(q => { q.n = n++; });
+    });
+  });
   const sum = parts.reduce((n, p) => n + p.minutes, 0);
   const trackSel = root.querySelector("[data-track]");
   return {

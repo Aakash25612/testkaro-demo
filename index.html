@@ -447,7 +447,22 @@ details.qedit{padding:0}
 details.qedit summary{cursor:pointer;font-weight:800;padding:12px 12px 0}
 details.qedit .partbody{display:grid;gap:12px;padding:12px}
 .script{background:#f7f4ee;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:8px}
-.flow{max-width:980px;margin:0 auto;padding:22px 18px 72px;display:grid;gap:14px}
+.flow{max-width:1120px;margin:0 auto;padding:22px 18px 72px;display:grid;gap:14px}
+.readpaper{display:grid;grid-template-columns:1.08fr .92fr;align-items:stretch;border:1px solid #e4dfd6;border-radius:12px;overflow:hidden;background:#fff}
+.readpass{background:#f6f1dc;padding:18px 16px 28px;max-height:78vh;overflow:auto}
+.readpass h2{font-size:22px;margin:0 0 12px}
+.readpass p{font-size:15px;line-height:1.6;margin:0 0 12px}
+.readpass .plabel{margin-right:8px}
+.readqs{padding:16px 16px 28px;max-height:78vh;overflow:auto;background:#fff}
+.rinstruct{font-weight:700;margin:0 0 10px}
+.summarybox{font-size:16.5px;line-height:2.15;margin:0}
+.rslot{display:inline-flex;align-items:center;gap:4px;background:#f6d5e0;border-radius:8px;padding:1px 6px 1px 8px;margin:0 2px;vertical-align:middle}
+.rslot b{font-size:13px;min-width:1em}
+input.rblank{width:7.2em;border:0;background:transparent;padding:4px 2px;font:inherit;border-radius:6px}
+.hlist p{margin:0 0 4px;font-size:14px}
+.rblock{margin:0 0 18px}
+.rblock h3{margin:0 0 8px;font-size:18px}
+.writepaper .readqs textarea.essay{min-height:52vh}
 .flow h1{font-size:clamp(32px,5vw,52px);margin:0}
 .flowcard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}
 .flowsplit{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;align-items:start}
@@ -521,7 +536,8 @@ body.desk .toast,body.no-join .toast{bottom:calc(20px + env(safe-area-inset-bott
   .packedit .pr.fields{grid-template-columns:1fr 1fr}
   .side .who,.side .logo{display:none}
   .main{padding:20px 16px 32px}
-  .tbody,.flowsplit{grid-template-columns:1fr}
+  .tbody,.flowsplit,.readpaper{grid-template-columns:1fr}
+  .readpass,.readqs{max-height:none}
   .passage{border-right:0;border-bottom:1px solid var(--line)}
   .res-top{grid-template-columns:1fr;justify-items:center;text-align:center}
   footer.site .wrap{grid-template-columns:1fr}
@@ -606,8 +622,8 @@ body.desk .toast,body.no-join .toast{bottom:calc(20px + env(safe-area-inset-bott
 <script src="/mocks.js"></script>
 <script src="/full.js?v=listen2"></script>
 <script src="/sets.js"></script>
-<script src="/player.js?v=listen3"></script>
-<script src="/builder.js?v=admin1"></script>
+<script src="/player.js?v=read1"></script>
+<script src="/builder.js?v=admin3"></script>
 <script>
 const FOUNDER_LINKEDIN = "";
 const WHATSAPP = "";
@@ -640,7 +656,7 @@ const EXAMS = {
     body:"Independent preparation. Not affiliated with IELTS, IDP or the British Council.",
     tasks:[
       {skill:"Listening", rows:[["Part 1","A conversation in everyday life","About 8 min","10 questions"],["Part 2","A talk in everyday life","About 8 min","10 questions"],["Part 3","A conversation in a study setting","About 8 min","10 questions"],["Part 4","An academic talk","About 8 min","10 questions"]]},
-      {skill:"Reading", rows:[["Passage 1","A short factual passage","Part of 60 min","About 13 questions"],["Passage 2","A workplace or study passage","Part of 60 min","About 13 questions"],["Passage 3","A longer argument","Part of 60 min","About 14 questions"]]},
+      {skill:"Reading", rows:[["Three passages","The passage stays on the left","60 min","40 questions"],["Summary boxes","A numbered dash is a box. Type one word from the passage","On the right","The correct word is shown after submit"],["Other questions","Multiple choice, headings, true/false/not given, yes/no/not given","On the same page","Marked from the answer you set"]]},
       {skill:"Writing", rows:[["Task 1","At least 150 words","20 min","1"],["Task 2","At least 250 words","40 min","1"]]},
       {skill:"Speaking", rows:[["Part 1","Familiar questions","4–5 min","1"],["Part 2","A cue card and a one-minute note","3–4 min","1"],["Part 3","A longer discussion","4–5 min","1"]]}
     ] },
@@ -1447,7 +1463,7 @@ function adminTests(){
     <div class="card panel"><h3>How to add a test</h3><div class="guide">
       <div><b>1</b><span>New listening, reading, writing, speaking, or a full paper. Edit on a row opens that test, including the five full mocks.</span></div>
       <div><b>2</b><span>On a listening page, add a box for every answer. Type what the recording says, paste an audio link, or attach a short file. The player stays with the boxes.</span></div>
-      <div><b>3</b><span>Multiple choice, a passage with boxes, writing, and speaking are buttons on each part. Save keeps the test in this browser. Save and preview opens it.</span></div>
+      <div><b>3</b><span>A reading page keeps the passage on the left. Add a summary and put one correct word in each box, or upload a .txt file for the passage. Save and preview opens it.</span></div>
       <div><b>4</b><span>A free test starts at once. A paid test stays locked until it is paid for, a credit is used, or the bundle is unlocked.</span></div>
       <div><b>5</b><span>Boxes and multiple choice are marked from the answers you type. Writing and speaking are sent for a practice score. Download sets saves a copy you can publish later.</span></div>
     </div></div>
@@ -1698,7 +1714,7 @@ document.addEventListener("submit",e=>{
 });
 document.addEventListener("click",e=>{
   if(e.target.id==="library"){e.target.hidden=true;return}
-  const t=e.target.closest("a[data-nav],[data-menu],[data-filter],[data-go],[data-buy],[data-buylink],[data-buystep],[data-close],[data-scrim],[data-sub],[data-start],[data-startexam],[data-startset],[data-unlock],[data-usecredit],[data-bundle],[data-setfilter],[data-ieltstrack],[data-skill],[data-tab],[data-submit],[data-model],[data-grant],[data-reject],[data-savepacks],[data-library],[data-lib-close],[data-top],[data-join-close],[data-editset],[data-editexam],[data-addset],[data-addmcq],[data-delq],[data-saveset],[data-closeedit],[data-downloadsets],[data-manage],[data-previewset],[data-delset],[data-endpreview],[data-beginflow],[data-nextitem],[data-previtem],[data-jump],[data-replay],[data-showtext],[data-audioplay],[data-audiovol],[data-mic],[data-move],[data-hl],[data-navleave],[data-newtest],[data-addtask],[data-addpart],[data-addblank],[data-addblock],[data-deltask],[data-delpart],[data-delblank],[data-delblock],[data-asparts],[data-restore],[data-adminout]");
+  const t=e.target.closest("a[data-nav],[data-menu],[data-filter],[data-go],[data-buy],[data-buylink],[data-buystep],[data-close],[data-scrim],[data-sub],[data-start],[data-startexam],[data-startset],[data-unlock],[data-usecredit],[data-bundle],[data-setfilter],[data-ieltstrack],[data-skill],[data-tab],[data-submit],[data-model],[data-grant],[data-reject],[data-savepacks],[data-library],[data-lib-close],[data-top],[data-join-close],[data-editset],[data-editexam],[data-addset],[data-addmcq],[data-delq],[data-saveset],[data-closeedit],[data-downloadsets],[data-manage],[data-previewset],[data-delset],[data-endpreview],[data-beginflow],[data-nextitem],[data-previtem],[data-jump],[data-replay],[data-showtext],[data-audioplay],[data-audiovol],[data-mic],[data-move],[data-hl],[data-navleave],[data-newtest],[data-addtask],[data-addpart],[data-addblank],[data-addblock],[data-deltask],[data-delpart],[data-delblank],[data-delblock],[data-asparts],[data-restore],[data-adminout],[data-addrtype],[data-addrq],[data-delrblock],[data-delrq]");
   if(!t)return;
   if(t.matches("a[data-nav]")){
     const url=new URL(t.getAttribute("href"),location.href);
@@ -1758,6 +1774,10 @@ document.addEventListener("click",e=>{
   if(t.hasAttribute("data-addpart")){const box=t.closest("[data-builder]").querySelector("[data-parts]");box.insertAdjacentHTML("beforeend", partCard({label:"New part",minutes:15,intro:"",items:[]}));return}
   if(t.hasAttribute("data-addblank")){const host=t.closest("[data-block]")||t.closest("[data-task]");const box=host&&host.querySelector("[data-blanks]");if(box)box.insertAdjacentHTML("beforeend", blankRow({label:"",answers:[]}));return}
   if(t.hasAttribute("data-addblock")){const box=t.closest("[data-task]").querySelector("[data-blocks]");box.insertAdjacentHTML("beforeend", listenBlock(null));return}
+  if(t.dataset.addrtype){const box=t.closest("[data-task]").querySelector("[data-rblocks]");if(box)box.insertAdjacentHTML("beforeend", readBlock(emptyReadBlock(t.dataset.addrtype)));return}
+  if(t.dataset.addrq){const block=t.closest("[data-rblock]");const box=block&&block.querySelector("[data-rqs]");if(!box)return;const type=t.dataset.addrq;const html=type==="mcq"?readMcqRow(null):type==="gap"?readGapRow(null):type==="head"?readHeadRow(null):readJudgeRow(null);box.insertAdjacentHTML("beforeend", html);return}
+  if(t.hasAttribute("data-delrblock")){const block=t.closest("[data-rblock]");const wrap=t.closest("[data-rblocks]");if(block&&wrap&&wrap.querySelectorAll("[data-rblock]").length>1)block.remove();else toast("Keep at least one question block");return}
+  if(t.hasAttribute("data-delrq")){const row=t.closest("[data-rq]");const wrap=t.closest("[data-rqs]");if(row&&wrap&&wrap.querySelectorAll("[data-rq]").length>1)row.remove();else toast("Keep at least one question in this block");return}
   if(t.hasAttribute("data-delblank")){const row=t.closest("[data-blank]");if(row)row.remove();return}
   if(t.hasAttribute("data-delblock")){const block=t.closest("[data-block]");const wrap=t.closest("[data-blocks]");if(block&&wrap&&wrap.querySelectorAll("[data-block]").length>1)block.remove();else toast("Keep at least one block on the listening page");return}
   if(t.hasAttribute("data-deltask")){const card=t.closest("[data-task]");if(card)card.remove();return}
@@ -1798,7 +1818,9 @@ document.addEventListener("change",e=>{
   if(e.target.dataset.audioseek!=null&&S.test&&S.test.deck){const at=+e.target.value;S.test.deck.t=at;if(S.test.deck.el){try{S.test.deck.el.currentTime=at}catch(err){}}if(S.test.deck.on)playDeck(at);else paintDeck();return}
   if(e.target.dataset.audiofile&&e.target.files&&e.target.files[0]){const file=e.target.files[0];const task=e.target.closest("[data-task]");if(!task)return;if(file.size>700000){toast("That audio is too long for this browser. Paste a link instead.");e.target.value="";return}const r=new FileReader();r.onload=()=>{S.audioFiles=S.audioFiles||{};S.audioFiles[task.dataset.audiokey]=String(r.result||"");const state=task.querySelector("[data-audiostate]");if(state)state.textContent="Audio file attached"};r.readAsDataURL(file);return}
   if(e.target.dataset.mkey){toggleSet(e.target.dataset.mkey,+e.target.dataset.multi,e.target.dataset.cap?+e.target.dataset.cap:0);return}
-  if(e.target.dataset.fkey!=null&&e.target.dataset.oi!=null){if(S.test&&S.test.mock&&S.test.mock.flow)captureFlow();S.test.ans[e.target.dataset.fkey]=+e.target.dataset.oi;render();return}
+  if(e.target.dataset.hkey!=null&&S.test){const v=e.target.value;if(v==="")delete S.test.ans[e.target.dataset.hkey];else S.test.ans[e.target.dataset.hkey]=+v;return}
+  if(e.target.hasAttribute("data-readfile")&&e.target.files&&e.target.files[0]){const input=e.target;const area=input.closest("[data-task]")&&input.closest("[data-task]").querySelector("[data-readpass]");const file=input.files[0];if(!area)return;if(file.size>200000){toast("That file is too long. Paste the passage instead.");input.value="";return}const r=new FileReader();r.onload=()=>{area.value=String(r.result||"").slice(0,20000);input.value="";toast("Passage loaded. Check it, then save.")};r.readAsText(file);return}
+  if(e.target.dataset.fkey!=null&&e.target.dataset.oi!=null){if(S.test&&S.test.mock&&S.test.mock.flow)captureFlow();S.test.ans[e.target.dataset.fkey]=+e.target.dataset.oi;const item=S.test&&S.test.mock&&S.test.mock.flow?currentItem():null;if(item&&item.kind==="read-paper"){const name=e.target.name;document.querySelectorAll(`input[name="${CSS.escape(name)}"]`).forEach(inp=>{const on=inp===e.target;inp.checked=on;const lab=inp.closest(".opt");if(lab)lab.classList.toggle("sel",on)});return}render();return}
   if(e.target.dataset.bkey!=null){S.test.ans[e.target.dataset.bkey+":b:"+e.target.dataset.bi]=+e.target.value;return}
   const a=e.target.dataset.ans;if(a){const[si,qi,oi]=a.split(":").map(Number);S.test.ans[si+":"+qi]=oi;render();return}
   if(e.target.id==="qrfile"&&e.target.files[0]){const r=new FileReader();r.onload=()=>{S.qrImg=r.result;saveDesk();render();toast("QR updated. Students now see this code at checkout.")};r.readAsDataURL(e.target.files[0]);return}

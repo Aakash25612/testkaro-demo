@@ -697,25 +697,12 @@ const SPOKEN = { key:"spoken", name:"Spoken, Business & Corporate English", kick
 
 const ME = {name:"Aarav Mehta", email:"aarav.mehta@gmail.com"};
 const S = {
-  view:"home", exam:null, sub:"dash", credits:2,
+  view:"home", exam:null, sub:"dash", credits:0,
   packs:[{id:"p1",name:"Test Drive",tests:1,price:99,blurb:"1 full timed mock, an estimated score, and the answer breakdown."},{id:"p5",name:"Starter pack",tests:5,price:500,blurb:"5 timed mocks, score notes, and progress across attempts."},{id:"p10",name:"Full prep pack",tests:10,price:999,blurb:"10 full timed mocks and error-pattern tracking. No subscription and no expiry."}],
-  pending:[
-    {id:1,email:"priya.k@gmail.com",pack:"p5",utr:"428917365520",at:"Today, 2:41 pm"},
-    {id:2,email:"rohit.s@yahoo.com",pack:"p1",utr:"428911093481",at:"Today, 1:15 pm"},
-    {id:3,email:"neha.k@outlook.com",pack:"p10",utr:"428874012963",at:"Today, 11:02 am"}
-  ],
-  granted:[
-    {email:"karan.m@gmail.com",pack:"p10",utr:"428790551274",at:"Yesterday, 6:20 pm"},
-    {email:"sana.r@gmail.com",pack:"p5",utr:"428761204418",at:"Yesterday, 4:05 pm"}
-  ],
-  attempts:[
-    {exam:"ielts",name:"IELTS Academic mock",date:"28 Sep",score:5.5,label:"Band 5.5"},
-    {exam:"ielts",name:"IELTS Academic mock",date:"2 Oct",score:6.0,label:"Band 6.0"},
-    {exam:"pte",name:"PTE Academic mock",date:"4 Oct",score:58,label:"58 / 90"},
-    {exam:"ielts",name:"IELTS Academic mock",date:"8 Oct",score:6.5,label:"Band 6.5"},
-    {exam:"toefl",name:"TOEFL iBT mock",date:"11 Oct",score:4,label:"Band 4.0"}
-  ],
-  lastEmail:null, qrImg:null, test:null, nextId:10, messages:[],
+  pending:[],
+  granted:[],
+  attempts:[],
+  lastEmail:null, qrImg:null, test:null, nextId:1, messages:[],
   unlocked:[], bundles:{}, custom:{}, meta:{}, added:[], setFilter:"all", buy:null, editing:null
 };
 function saveDesk(){
@@ -726,13 +713,34 @@ function saveDesk(){
     return true;
   }catch(e){return false}
 }
+const SAMPLE_UTRS=new Set(["428917365520","428911093481","428874012963","428790551274","428761204418"]);
+const SAMPLE_EMAILS=new Set(["priya.k@gmail.com","rohit.s@yahoo.com","neha.k@outlook.com","karan.m@gmail.com","sana.r@gmail.com"]);
+const SAMPLE_ATTEMPTS=new Set(["ielts|28 Sep|5.5|Band 5.5","ielts|2 Oct|6|Band 6.0","pte|4 Oct|58|58 / 90","ielts|8 Oct|6.5|Band 6.5","toefl|11 Oct|4|Band 4.0"]);
+function dropSampleRows(list,kind){
+  if(!Array.isArray(list))return [];
+  return list.filter(row=>{
+    if(!row)return false;
+    if(kind==="pay")return !SAMPLE_UTRS.has(String(row.utr||""))&&!SAMPLE_EMAILS.has(row.email);
+    if(kind==="attempt")return !SAMPLE_ATTEMPTS.has(`${row.exam}|${row.date}|${Number(row.score)}|${row.label}`);
+    return true;
+  });
+}
 function loadDesk(){
   try{
     const d=JSON.parse(localStorage.getItem("tk-desk-v1")||"null");if(!d)return;
-    ["unlocked","bundles","custom","meta","added","pending","granted","attempts","messages"].forEach(k=>{if(d[k]!=null)S[k]=d[k]});
+    ["unlocked","bundles","custom","meta","added","messages"].forEach(k=>{if(d[k]!=null)S[k]=d[k]});
+    const pending=dropSampleRows(d.pending,"pay");
+    const granted=dropSampleRows(d.granted,"pay");
+    const attempts=dropSampleRows(d.attempts,"attempt");
+    const stripped=(Array.isArray(d.pending)&&pending.length!==d.pending.length)||(Array.isArray(d.granted)&&granted.length!==d.granted.length)||(Array.isArray(d.attempts)&&attempts.length!==d.attempts.length);
+    S.pending=pending;S.granted=granted;S.attempts=attempts;
     if(typeof d.credits==="number")S.credits=d.credits;
+    if(S.credits===2&&!S.granted.length&&!(S.unlocked||[]).length&&!Object.keys(S.bundles||{}).length)S.credits=0;
     if(Array.isArray(d.packs)&&d.packs.length&&!d.packs.some(p=>p&&(p.price===10||p.price===50||p.price===100)))S.packs=d.packs;
     if(typeof d.qrImg==="string")S.qrImg=d.qrImg;
+    const ids=(S.pending||[]).map(p=>+p.id||0);
+    S.nextId=(ids.length?Math.max(...ids):0)+1;
+    if(stripped||d.credits===2)saveDesk();
   }catch(e){}
 }
 const LOCK=`<svg class="lock" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -1147,7 +1155,7 @@ function checkout(step=1){
     <p class="muted" style="font-size:14px">Enter the email the unlock should be sent to, and the UTR from your UPI app.</p>
     <form id="payform" style="display:grid;gap:14px">
       <label class="f">Email<input type="email" id="pay-email" required value="${ME.email}"></label>
-      <label class="f">UTR / transaction ID<input type="text" id="pay-utr" inputmode="numeric" maxlength="12" placeholder="12-digit number" value="4289${Math.floor(10000000+Math.random()*89999999)}"></label>
+      <label class="f">UTR / transaction ID<input type="text" id="pay-utr" inputmode="numeric" maxlength="12" placeholder="12-digit number from your UPI app" required></label>
       <div style="display:flex;gap:8px"><button type="button" class="btn ghost" data-buystep="1">Back</button><button class="btn" style="flex:1">Submit payment</button></div>
     </form>`;
   if(step===3) body=`<div class="done"><div class="check"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12l4 4L19 6"/></svg></div><h3>Payment submitted</h3><p class="muted" style="max-width:36ch">We'll check the ${inr(b.price)} payment for ${esc(b.name)}. The set unlocks when the academy grants it.</p>
@@ -1189,14 +1197,14 @@ function testList(){
 }
 function student(){
   const last=S.attempts.at(-1), exams=new Set(S.attempts.map(a=>a.exam)).size;
-  const history=`<div class="tablewrap"><table><thead><tr><th>Test</th><th>Exam</th><th>Date</th><th>Score</th></tr></thead><tbody>${[...S.attempts].reverse().map(a=>`<tr><td>${esc(a.name)}</td><td>${EXAMS[a.exam]?.name||""}</td><td class="muted">${a.date}</td><td><b class="mono">${a.label}</b></td></tr>`).join("")}</tbody></table></div>`;
+  const history=S.attempts.length?`<div class="tablewrap"><table><thead><tr><th>Test</th><th>Exam</th><th>Date</th><th>Score</th></tr></thead><tbody>${[...S.attempts].reverse().map(a=>`<tr><td>${esc(a.name)}</td><td>${EXAMS[a.exam]?.name||""}</td><td class="muted">${a.date}</td><td><b class="mono">${a.label}</b></td></tr>`).join("")}</tbody></table></div>`:`<p class="muted">No result on this desk yet. Finish a mock test and the score will show here.</p>`;
   let content="";
   if(S.sub==="dash") content=`
     <div class="head"><div><span class="muted" style="font-size:14px">Welcome back,</span><h1>${ME.name.split(" ")[0]}</h1></div><button class="btn" type="button" data-buylink="p5">Buy more tests</button></div>
     <div class="stats">
       <div class="card stat-c"><span>Credits left</span><b style="color:${S.credits?"var(--ink)":"var(--bad)"}">${S.credits}</b><small>One credit unlocks one paid set</small></div>
-      <div class="card stat-c"><span>Latest score</span><b style="color:var(--band)">${last.label}</b><small>${esc(last.name)}</small></div>
-      <div class="card stat-c"><span>Tests taken</span><b>${S.attempts.length}</b><small>Since 28 Sep</small></div>
+      <div class="card stat-c"><span>Latest score</span><b style="color:var(--band)">${last?esc(last.label):"—"}</b><small>${last?esc(last.name):"No test finished yet"}</small></div>
+      <div class="card stat-c"><span>Tests taken</span><b>${S.attempts.length}</b><small>On this desk</small></div>
       <div class="card stat-c"><span>Exams practised</span><b>${exams}</b><small>Of 5 on the desk</small></div>
     </div>
     <div class="grid2">
@@ -1581,9 +1589,9 @@ function admin(){
         </tbody></table></div>`:`<p class="muted">No payments waiting.</p>`}
       </div>
       <div class="grid2">
-        <div class="card panel"><h3>Access granted</h3><div class="tablewrap"><table><thead><tr><th>Student email</th><th>What was granted</th><th>Amount</th><th>When</th></tr></thead><tbody>
+        <div class="card panel"><h3>Access granted</h3>${S.granted.length?`<div class="tablewrap"><table><thead><tr><th>Student email</th><th>What was granted</th><th>Amount</th><th>When</th></tr></thead><tbody>
           ${S.granted.map(g=>{const bits=payBits(g);return `<tr><td>${esc(g.email)}</td><td>${esc(bits.label)}</td><td class="mono">${inr(bits.price)}</td><td class="muted">${esc(g.at||"")}</td></tr>`}).join("")}
-        </tbody></table></div></div>
+        </tbody></table></div>`:`<p class="muted">No payment has been granted yet. The recorded amount stays at ${inr(0)} until you grant one.</p>`}</div>
         <div class="card panel"><h3>Email preview</h3>
           ${S.lastEmail?`<div class="emailprev"><div class="eh"><span><b>To:</b> ${esc(S.lastEmail.to)}</span><span><b>Subject:</b> Your TestKaro mock tests are unlocked</span></div><div class="eb"><b>Hi there,</b><p>We've received your payment of ${inr(S.lastEmail.price)}. ${esc(S.lastEmail.label||(S.lastEmail.tests+" mock test"+(S.lastEmail.tests>1?"s":"")))} is now on your account.</p><span class="btn sm" style="justify-self:start">Start my test</span><span class="muted" style="font-size:12px">IELTS Mind Map Academy · TestKaro · UTR ${S.lastEmail.utr} · Preview only</span></div></div>`:`<p class="muted" style="font-size:14px">Grant a payment to see the note you can send yourself.</p>`}
         </div>

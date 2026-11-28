@@ -1174,7 +1174,8 @@ function chart(){
 function sideNav(items,cur,role){
   return `<aside class="side"><a class="logo" href="/" data-nav style="font-size:16px;padding:4px 8px;text-decoration:none">${LOGO}TestKaro</a>
   <nav>${items.map(([k,l])=>`<button type="button" data-sub="${role}:${k}" class="${cur===k?"on":""}">${l}</button>`).join("")}<a href="/" data-nav>Website</a></nav>
-  <div class="who"><div class="av">${role==="admin"?"AD":"AM"}</div><div><b>${role==="admin"?"Admin":ME.name}</b><div class="muted" style="font-size:12px">${role==="admin"?"Owner":ME.email}</div></div></div></aside>`;
+  <div class="who"><div class="av">${role==="admin"?"AD":"AM"}</div><div><b>${role==="admin"?"Admin":ME.name}</b><div class="muted" style="font-size:12px">${role==="admin"?"Owner":ME.email}</div></div></div>
+  ${role==="admin"?`<button class="btn ghost sm" type="button" data-adminout>Sign out</button>`:""}</aside>`;
 }
 function testList(){
   return ORDER.map(k=>{
@@ -1526,7 +1527,42 @@ function adminHome(){
       <div class="card panel"><h3>Marking</h3><p class="muted" style="font-size:14px">Multiple-choice answers follow the option you mark correct. The essay is marked from the words the student typed, and the result is a practice estimate.</p><button class="btn ghost sm" type="button" data-sub="admin:tests">Open the steps</button></div>
     </div>`;
 }
+function adminLock(){
+  return `<div class="shell" style="min-height:70vh;display:grid;place-items:center;padding:28px 18px"><form class="card panel" data-adminlock style="width:min(420px,100%);display:grid;gap:14px">
+    <span class="kicker">Admin</span>
+    <h1 style="font-size:32px;margin:0">Academy password</h1>
+    <p class="muted" style="font-size:14px;margin:0">This desk is for the academy. Students use the website without this password.</p>
+    <label class="f">Password<input data-adminpass type="password" autocomplete="current-password" autofocus required></label>
+    <p data-adminerr hidden style="color:var(--bad);font-size:14px;margin:0"></p>
+    <button class="btn" type="submit">Open the admin panel</button>
+    <a class="btn ghost" href="/" data-nav>Back to the website</a>
+  </form></div>`;
+}
+function checkAdminSession(){
+  const local=location.hostname==="localhost"||location.hostname==="127.0.0.1";
+  fetch("/api/gate",{credentials:"same-origin"}).then(async r=>{
+    const type=r.headers.get("content-type")||"";
+    if(!type.includes("json")){S.adminAuthed=local;S.adminChecked=local?"yes":"no";return}
+    S.adminAuthed=r.ok;S.adminChecked=r.ok?"yes":"no";
+  }).catch(()=>{S.adminAuthed=local;S.adminChecked=local?"yes":"no"}).finally(()=>{if(S.view==="admin")render()});
+}
+function unlockAdmin(form){
+  const input=form.querySelector("[data-adminpass]");
+  const err=form.querySelector("[data-adminerr]");
+  const password=input?input.value:"";
+  if(err)err.hidden=true;
+  fetch("/api/gate",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})}).then(async r=>{
+    const type=r.headers.get("content-type")||"";
+    if(!type.includes("json")){if(err){err.hidden=false;err.textContent="The password check is not running on this preview."}return}
+    if(!r.ok){if(err){err.hidden=false;err.textContent=r.status===503?"The admin password is not set on the server yet.":"That password is not right."}return}
+    S.adminAuthed=true;S.adminChecked="yes";render();
+  }).catch(()=>{if(err){err.hidden=false;err.textContent="The password check did not reply."}});
+}
 function admin(){
+  if(!S.adminAuthed){
+    if(S.adminChecked!=="pending"&&S.adminChecked!=="no"){S.adminChecked="pending";checkAdminSession()}
+    return adminLock();
+  }
   let content="";
   if(S.sub==="home"||S.sub==="dash") content=adminHome();
   if(S.sub==="pay"){
@@ -1646,9 +1682,15 @@ function focusHash(){
 }
 
 /* ---------- events ---------- */
+document.addEventListener("submit",e=>{
+  const form=e.target.closest&&e.target.closest("[data-adminlock]");
+  if(!form)return;
+  e.preventDefault();
+  unlockAdmin(form);
+});
 document.addEventListener("click",e=>{
   if(e.target.id==="library"){e.target.hidden=true;return}
-  const t=e.target.closest("a[data-nav],[data-menu],[data-filter],[data-go],[data-buy],[data-buylink],[data-buystep],[data-close],[data-scrim],[data-sub],[data-start],[data-startexam],[data-startset],[data-unlock],[data-usecredit],[data-bundle],[data-setfilter],[data-ieltstrack],[data-skill],[data-tab],[data-submit],[data-model],[data-grant],[data-reject],[data-savepacks],[data-library],[data-lib-close],[data-top],[data-join-close],[data-editset],[data-editexam],[data-addset],[data-addmcq],[data-delq],[data-saveset],[data-closeedit],[data-downloadsets],[data-manage],[data-previewset],[data-delset],[data-endpreview],[data-beginflow],[data-nextitem],[data-previtem],[data-jump],[data-replay],[data-showtext],[data-audioplay],[data-audiovol],[data-mic],[data-move],[data-hl],[data-navleave],[data-newtest],[data-addtask],[data-addpart],[data-addblank],[data-addblock],[data-deltask],[data-delpart],[data-delblank],[data-delblock],[data-asparts],[data-restore]");
+  const t=e.target.closest("a[data-nav],[data-menu],[data-filter],[data-go],[data-buy],[data-buylink],[data-buystep],[data-close],[data-scrim],[data-sub],[data-start],[data-startexam],[data-startset],[data-unlock],[data-usecredit],[data-bundle],[data-setfilter],[data-ieltstrack],[data-skill],[data-tab],[data-submit],[data-model],[data-grant],[data-reject],[data-savepacks],[data-library],[data-lib-close],[data-top],[data-join-close],[data-editset],[data-editexam],[data-addset],[data-addmcq],[data-delq],[data-saveset],[data-closeedit],[data-downloadsets],[data-manage],[data-previewset],[data-delset],[data-endpreview],[data-beginflow],[data-nextitem],[data-previtem],[data-jump],[data-replay],[data-showtext],[data-audioplay],[data-audiovol],[data-mic],[data-move],[data-hl],[data-navleave],[data-newtest],[data-addtask],[data-addpart],[data-addblank],[data-addblock],[data-deltask],[data-delpart],[data-delblank],[data-delblock],[data-asparts],[data-restore],[data-adminout]");
   if(!t)return;
   if(t.matches("a[data-nav]")){
     const url=new URL(t.getAttribute("href"),location.href);
@@ -1667,6 +1709,7 @@ document.addEventListener("click",e=>{
     return;
   }
   if(t.hasAttribute("data-menu")){const bar=t.closest(".topbar");bar.classList.toggle("navopen");t.setAttribute("aria-expanded",bar.classList.contains("navopen"));return}
+  if(t.hasAttribute("data-adminout")){S.adminAuthed=false;S.adminChecked="no";fetch("/api/gate",{method:"DELETE",credentials:"same-origin"}).finally(()=>{if(S.view==="admin")render()});return}
   if(t.hasAttribute("data-library")){$("#library").hidden=false;return}
   if(t.hasAttribute("data-lib-close")){$("#library").hidden=true;return}
   if(t.hasAttribute("data-top")){window.scrollTo({top:0,behavior:RM.matches?"auto":"smooth"});return}
